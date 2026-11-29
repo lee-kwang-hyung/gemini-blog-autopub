@@ -135,7 +135,7 @@ def markdown_to_styled_html(md_text: str) -> str:
 
 
 def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
-    """Unsplash API(무료 50회/시간, 핫링크 공식 허용)로 대표 이미지 1장과 출처 캡션 생성."""
+    """Unsplash API에서 고해상도(가로 1200px 이상) 실사 사진만 선별해 대표 이미지와 출처 캡션을 생성."""
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
         log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
@@ -147,16 +147,29 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
                 "Authorization": f"Client-ID {access_key}",
                 "Accept-Version": "v1",
             },
-            params={"query": query, "per_page": 5, "orientation": "landscape"},
+            params={
+                "query": query,
+                "per_page": 10,
+                "orientation": "landscape",
+                "content_filter": "high",
+                "order_by": "relevant",
+            },
             timeout=15,
         )
         if res.status_code != 200:
             log(f"[Unsplash] 조회 실패(HTTP {res.status_code}) -> 이미지 생략")
             return ""
         results = res.json().get("results", [])
-        if not results:
+        qualified = [
+            p
+            for p in results
+            if (p.get("width", 0) >= 1200 and p.get("width", 0) > p.get("height", 0))
+            and p.get("urls", {}).get("regular")
+        ]
+        pool = qualified[:3] if qualified else results[:3]
+        if not pool:
             return ""
-        chosen = random.choice(results)
+        chosen = random.choice(pool)
         img_url = chosen.get("urls", {}).get("regular", "")
         user = chosen.get("user", {})
         author_name = user.get("name", "Unsplash")
@@ -166,7 +179,8 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         utm = "?utm_source=travel_guide_blog&utm_medium=referral"
         return (
             '<figure style="margin:0 0 20px 0;">'
-            f'<img src="{img_url}" alt="{alt_text}" style="width:100%;height:auto;border-radius:8px;">'
+            f'<img src="{img_url}" alt="{alt_text}" loading="lazy" '
+            'style="width:100%;height:auto;border-radius:8px;object-fit:cover;">'
             '<figcaption style="font-size:12px;color:#666;margin-top:6px;">'
             f'Photo by <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer">{author_name}</a> '
             f'on <a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer">Unsplash</a>'
