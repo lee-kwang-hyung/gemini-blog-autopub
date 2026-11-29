@@ -74,7 +74,7 @@ def run_triple_qa(
 
     if keyword:
         kw_count = plain.lower().count(keyword.lower())
-        if keyword.lower() not in (title or "").lower() or kw_count < 2 or kw_count > 7:
+        if (title or "").lower().count(keyword.lower()) != 1 or not 3 <= kw_count <= 5:
             return {
                 "ok": False,
                 "reason": f"KEYWORD_DENSITY_OUT_OF_RANGE(count={kw_count})",
