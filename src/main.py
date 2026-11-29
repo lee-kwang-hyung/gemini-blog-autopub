@@ -1,4 +1,6 @@
 import datetime
+from zoneinfo import ZoneInfo
+from html import escape
 import json
 import os
 import random
@@ -168,7 +170,7 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
             if (p.get("width", 0) >= 1200 and p.get("width", 0) > p.get("height", 0))
             and p.get("urls", {}).get("regular")
         ]
-        pool = qualified[:3] if qualified else results[:3]
+        pool = qualified[:3]
         if not pool:
             return ""
         chosen = random.choice(pool)
@@ -181,11 +183,11 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         utm = "?utm_source=travel_guide_blog&utm_medium=referral"
         return (
             '<figure style="margin:0 0 20px 0;">'
-            f'<img src="{img_url}" alt="{alt_text}" loading="lazy" '
+            f'<img src="{escape(img_url, quote=True)}" alt="{escape(alt_text, quote=True)}" loading="lazy" '
             'style="width:100%;height:auto;border-radius:8px;object-fit:cover;">'
             '<figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">'
-            f'사진: <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer" '
-            f'style="color:#888888;text-decoration:none;">{author_name}</a> / '
+            f'사진: <a href="{escape(author_link + utm, quote=True)}" target="_blank" rel="noopener noreferrer" '
+            f'style="color:#888888;text-decoration:none;">{escape(author_name)}</a> / '
             f'<a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer" '
             'style="color:#888888;text-decoration:none;">Unsplash</a>'
             "</figcaption></figure>\n"
@@ -236,23 +238,31 @@ def get_blogger_service():
     return build("blogger", "v3", credentials=creds, cache_discovery=False)
 
 
-def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
-    """공개(live) 및 초안(draft) 게시물 제목을 조회해 중복 발행을 차단."""
-    titles = set()
-    for status in ("live", "draft"):
-        try:
-            res = service.posts().list(
-                blogId=blog_id,
-                status=status,
-                maxResults=100,
-                fields="items(title)",
-            ).execute()
-            for item in res.get("items", []):
-                titles.add(normalize_title(item.get("title", "")))
-        except Exception as err:
-            log(f"[Blogger] 기존 {status} 제목 조회 경고: {err}")
-    log(f"[Blogger] 중복 체크용 기존 제목 {len(titles)}건 확인")
-    return titles
+def get_existing_blogger_inventory(service, blog_id: str):
+    tz = ZoneInfo("Asia/Seoul")
+    today = datetime.datetime.now(tz).date()
+    titles, today_ids, tokens = set(), set(), set()
+    token = None
+    while True:
+        res = service.posts().list(
+            blogId=blog_id, status=["LIVE", "DRAFT", "SCHEDULED"], view="ADMIN",
+            fetchBodies=False, maxResults=100, pageToken=token,
+            fields="nextPageToken,items(id,title,status,published)",
+        ).execute(num_retries=0)
+        for p in res.get("items", []):
+            titles.add(normalize_title(p["title"]))
+            if p["status"] in ("LIVE", "SCHEDULED"):
+                stamp = datetime.datetime.fromisoformat(p["published"].replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    raise ValueError("Publication timezone unavailable")
+                if stamp.astimezone(tz).date() == today:
+                    today_ids.add(p["id"])
+        token = res.get("nextPageToken")
+        if not token:
+            return titles, len(today_ids)
+        if token in tokens:
+            raise ValueError("Repeated Blogger page token")
+        tokens.add(token)
 
 
 def pick_unused_topic(existing_titles: set[str]):
@@ -316,9 +326,18 @@ def run():
             continue
 
         if blog["platform"] == "blogger":
-            if blogger_service is None:
-                blogger_service = get_blogger_service()
-            existing_titles = get_existing_blogger_titles(blogger_service, blog["blog_id"])
+            if (str(blog["blog_id"]), blog["mode"]) != ("2592561701693494703", "REVIEW"):
+                continue
+            try:
+                if blogger_service is None:
+                    blogger_service = get_blogger_service()
+                existing_titles, today_count = get_existing_blogger_inventory(blogger_service, blog["blog_id"])
+                if today_count >= min(2, int(blog.get("daily_limit", 2))):
+                    log("[SKIP] Blogger KST daily limit")
+                    continue
+            except Exception:
+                log("[SKIP] Blogger inventory unverified; no write")
+                continue
             picked = pick_unused_topic(existing_titles)
             if picked is None:
                 log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 이미 발행되었습니다. 새 주제를 추가해 주세요.")
