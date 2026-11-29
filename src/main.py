@@ -1,4 +1,5 @@
 import datetime
+import html as html_lib
 import json
 import os
 import random
@@ -226,11 +227,11 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         )
         return (
             '<figure style="margin:0 0 20px 0;">'
-            f'<img src="{img_url}" alt="{alt_text}" loading="lazy" '
+            f'<img src="{img_url}" alt="{html_lib.escape(alt_text)}" loading="lazy" '
             'style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;">'
             '<figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">'
             f'사진: <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer" '
-            f'style="color:#888888;text-decoration:none;">{author_name}</a> / '
+            f'style="color:#888888;text-decoration:none;">{html_lib.escape(author_name)}</a> / '
             f'<a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer" '
             'style="color:#888888;text-decoration:none;">Unsplash</a>'
             "</figcaption></figure>\n"
@@ -331,20 +332,87 @@ def publish_blogger(service, blog: dict, article: dict, html: str, default_label
     log(f"[Blogger] 발행 완료 | draft={is_draft} | url={res.get('url', 'DRAFT')}")
 
 
-def save_naver_draft(output_dir: str, article: dict, html: str, figure_html: str):
+def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html: str):
+    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙용 완성 HTML 저장."""
     os.makedirs(output_dir, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
+    safe_title = html_lib.escape(article["title"])
+    safe_meta = html_lib.escape(article.get("meta_description", ""))
     tags_line = " ".join(f"#{t.lstrip('#')}" for t in article.get("tags", []))
-    meta = article.get("meta_description", "")
+    safe_tags = html_lib.escape(tags_line)
+
+    page_html = f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[네이버 10초 발행] {safe_title}</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }}
+  .toolbar {{ position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
+  .toolbar button, .toolbar a {{ border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }}
+  .btn-title {{ background: #2563eb; color: #fff; }}
+  .btn-body {{ background: #03c75a; color: #fff; }}
+  .btn-tags {{ background: #4b5563; color: #fff; }}
+  .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
+  #toast {{ font-size: 13px; color: #a7f3d0; margin-left: 8px; }}
+  .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.75; }}
+  .meta-box {{ background: #f8fafc; border-left: 4px solid #03c75a; padding: 10px 14px; margin-bottom: 20px; font-size: 14px; color: #475569; }}
+  .tags-box {{ margin-top: 24px; padding-top: 14px; border-top: 1px solid #e2e8f0; color: #03c75a; font-weight: 600; }}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-title" onclick="copyText('naver-title', '제목')">1. 제목 복사</button>
+  <button class="btn-body" onclick="copyRichBody()">2. 본문(사진·표) 복사</button>
+  <button class="btn-tags" onclick="copyText('naver-tags', '태그')">3. 태그 복사</button>
+  <span id="toast"></span>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">4. 네이버 글쓰기 열기 ↗</a>
+</div>
+<div class="wrap">
+  <h1 id="naver-title">{safe_title}</h1>
+  <div class="meta-box"><strong>검색 요약:</strong> {safe_meta}</div>
+  <div id="naver-body">
+    {figure_html}{body_html}
+  </div>
+  <div class="tags-box" id="naver-tags">{safe_tags}</div>
+</div>
+<script>
+function showToast(msg) {{
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(function() {{ el.textContent = ''; }}, 2500);
+}}
+function copyText(id, label) {{
+  var text = document.getElementById(id).innerText.trim();
+  navigator.clipboard.writeText(text).then(function() {{
+    showToast(label + ' 복사 완료! 네이버에 Ctrl+V 하세요.');
+  }});
+}}
+function copyRichBody() {{
+  var node = document.getElementById('naver-body');
+  var range = document.createRange();
+  range.selectNodeContents(node);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try {{
+    document.execCommand('copy');
+    showToast('본문(사진·표 서식 포함) 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
+  }} catch (e) {{
+    navigator.clipboard.writeText(node.innerText);
+    showToast('텍스트 복사 완료.');
+  }}
+  sel.removeAllRanges();
+}}
+</script>
+</body>
+</html>
+"""
     with open(path, "w", encoding="utf-8") as f:
-        f.write(
-            f"<h1>{article['title']}</h1>\n"
-            f"<p><strong>요약:</strong> {meta}</p>\n"
-            f"{figure_html}{html}\n"
-            f"<p>{tags_line}</p>\n"
-        )
-    log(f"[Naver] 10초 복붙용 HTML 저장 완료: {path}")
+        f.write(page_html)
+    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path}")
 
 
 def run():
