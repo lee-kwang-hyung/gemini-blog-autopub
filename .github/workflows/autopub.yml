@@ -30,7 +30,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install google-genai requests beautifulsoup4 google-api-python-client google-auth
+        run: pip install google-genai requests beautifulsoup4 markdown google-api-python-client google-auth
 
       - name: Run pipeline
         run: python -u src/main.py
