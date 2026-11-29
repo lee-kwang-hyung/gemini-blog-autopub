@@ -174,7 +174,7 @@ def markdown_to_styled_html(md_text: str) -> str:
 
 
 def build_unsplash_hd_url(photo: dict) -> str:
-    """Unsplash 공식 동적 리사이즈(urls.raw)로 16:9·1600px·화질90·WebP/AVIF URL 생성."""
+    """Unsplash 공식 동적 리사이즈(urls.raw)로 16:9·1600px·화질90·JPG/WebP URL 생성."""
     raw_url = photo.get("urls", {}).get("raw", "")
     if raw_url:
         sep = "&" if "?" in raw_url else "?"
@@ -182,14 +182,14 @@ def build_unsplash_hd_url(photo: dict) -> str:
     return photo.get("urls", {}).get("regular", "")
 
 
-def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
+def fetch_unsplash_image(query: str, alt_text: str) -> tuple[str, str]:
     """Unsplash API에서 원본 가로 2000px+, 비율 1.3~2.0, 좋아요 상위 3장 실사만 선별하고
-    16:9 1600px 고화질 + download_location 트리거 + 한국어 11px 연회색 출처 캡션을 삽입.
+    (figure_html, img_url) 튜플을 반환.
     """
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
         log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
-        return ""
+        return "", ""
     headers = {
         "Authorization": f"Client-ID {access_key}",
         "Accept-Version": "v1",
@@ -209,7 +209,7 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         )
         if res.status_code != 200:
             log(f"[Unsplash] 조회 실패(HTTP {res.status_code}) -> 이미지 생략")
-            return ""
+            return "", ""
         results = res.json().get("results", [])
         qualified = []
         for p in results:
@@ -221,11 +221,11 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         qualified.sort(key=lambda x: x.get("likes", 0), reverse=True)
         pool = qualified[:3] if qualified else results[:3]
         if not pool:
-            return ""
+            return "", ""
         chosen = random.choice(pool)
         img_url = build_unsplash_hd_url(chosen)
         if not img_url:
-            return ""
+            return "", ""
 
         dl_loc = chosen.get("links", {}).get("download_location", "")
         if dl_loc:
@@ -242,7 +242,7 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
             f"[Unsplash] 고화질 실사 선별 완료: {author_name} "
             f"({chosen.get('width')}x{chosen.get('height')}, likes={chosen.get('likes', 0)})"
         )
-        return (
+        figure_html = (
             '<figure style="margin:0 0 20px 0;">'
             f'<img src="{img_url}" alt="{html_lib.escape(alt_text)}" loading="lazy" '
             'style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;">'
@@ -253,9 +253,10 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
             'style="color:#888888;text-decoration:none;">Unsplash</a>'
             "</figcaption></figure>\n"
         )
+        return figure_html, img_url
     except Exception as err:
         log(f"[Unsplash] 이미지 조회 예외 -> 생략: {err}")
-        return ""
+        return "", ""
 
 
 def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> dict:
@@ -349,20 +350,33 @@ def publish_blogger(service, blog: dict, article: dict, html: str, default_label
     log(f"[Blogger] 발행 완료 | draft={is_draft} | url={res.get('url', 'DRAFT')}")
 
 
-def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html: str, keyword: str = ""):
-    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 네이버 발행창 태그 정상 등록(쉼표 구분/공백 제거) 완성 HTML 저장."""
+def save_naver_draft(
+    output_dir: str,
+    article: dict,
+    body_html: str,
+    figure_html: str,
+    img_url: str = "",
+    keyword: str = "",
+):
+    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 대표사진 다운로드 + 발행창 태그 정상 등록 HTML 저장."""
     os.makedirs(output_dir, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
     safe_title = html_lib.escape(article["title"])
     safe_meta = html_lib.escape(article.get("meta_description", ""))
 
-    # 네이버 발행창 태그 입력칸용(쉼표 구분, #·공백 제거) + 본문 하단 해시태그용(#단일어) 동시 생성
     clean_tags = clean_naver_tags(article.get("tags", []), fallback_keyword=keyword)
     comma_tags = ",".join(clean_tags)
     hash_tags = " ".join(f"#{t}" for t in clean_tags)
     safe_comma_tags = html_lib.escape(comma_tags)
     safe_hash_tags = html_lib.escape(hash_tags)
+    safe_img_url = html_lib.escape(img_url)
+    download_btn = (
+        f'<button class="btn-img" onclick="downloadCoverImage(\'{safe_img_url}\', \'naver_cover_{ts}.jpg\')">'
+        "4. 대표사진 저장</button>"
+        if img_url
+        else ""
+    )
 
     page_html = f"""<!DOCTYPE html>
 <html lang="ko">
@@ -377,6 +391,7 @@ def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html
   .btn-title {{ background: #2563eb; color: #fff; }}
   .btn-body {{ background: #03c75a; color: #fff; }}
   .btn-tags {{ background: #7c3aed; color: #fff; }}
+  .btn-img {{ background: #0891b2; color: #fff; }}
   .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
   #toast {{ font-size: 13px; color: #a7f3d0; margin-left: 8px; }}
   .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.75; }}
@@ -390,8 +405,9 @@ def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html
   <button class="btn-title" onclick="copyText('naver-title', '제목')">1. 제목 복사</button>
   <button class="btn-body" onclick="copyRichBody()">2. 본문(사진·표) 복사</button>
   <button class="btn-tags" onclick="copyText('naver-tags-comma', '발행창 태그')">3. 태그 복사(발행창용)</button>
+  {download_btn}
   <span id="toast"></span>
-  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">4. 네이버 글쓰기 열기 ↗</a>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">5. 네이버 글쓰기 열기 ↗</a>
 </div>
 <div class="wrap">
   <h1 id="naver-title">{safe_title}</h1>
@@ -426,12 +442,29 @@ function copyRichBody() {{
   sel.addRange(range);
   try {{
     document.execCommand('copy');
-    showToast('본문(사진·표·해시태그 포함) 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
+    showToast('본문(사진·표·해시태그 포함) 복사 완료! 사진이 빠지면 [4. 대표사진 저장] 후 드래그하세요.');
   }} catch (e) {{
     navigator.clipboard.writeText(node.innerText);
     showToast('텍스트 복사 완료.');
   }}
   sel.removeAllRanges();
+}}
+function downloadCoverImage(url, filename) {{
+  fetch(url)
+    .then(function(r) {{ return r.blob(); }})
+    .then(function(blob) {{
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('대표사진 저장 완료! 네이버 에디터에 끌어다 놓으세요.');
+    }})
+    .catch(function() {{
+      window.open(url, '_blank');
+      showToast('새 탭에서 열렸습니다. 우클릭 후 다른 이름으로 저장하세요.');
+    }});
 }}
 </script>
 </body>
@@ -439,7 +472,7 @@ function copyRichBody() {{
 """
     with open(path, "w", encoding="utf-8") as f:
         f.write(page_html)
-    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path} (태그 {len(clean_tags)}개: {comma_tags})")
+    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path} (태그 {len(clean_tags)}개, 대표사진={'Y' if img_url else 'N'})")
 
 
 def run():
@@ -474,7 +507,7 @@ def run():
         log(f"[TOPIC] {blog['name']} -> {topic} (키워드: {keyword})")
         article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform=blog["platform"])
         body_html = markdown_to_styled_html(article["content_markdown"])
-        figure_html = fetch_unsplash_image_html(img_query, article["title"])
+        figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
 
         if blog["platform"] == "blogger":
             combined_html = figure_html + body_html
@@ -500,6 +533,7 @@ def run():
                 article,
                 qa["html"],
                 figure_html,
+                img_url=img_url,
                 keyword=keyword,
             )
 
