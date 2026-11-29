@@ -1,9 +1,10 @@
 name: Gemini Blog Autopub v1.0
 
 on:
-  schedule:
-    # KST 09:00, 18:00 (UTC 00:00, 09:00) -> 일 최대 2회 실행
-    - cron: "0 0,9 * * *"
+  # 애드센스 APPROVED 전환 전까지는 중복·과다 발행 방지를 위해 수동 실행(workflow_dispatch) 유지
+  # 승인 완료 후 자동 발행을 켜려면 아래 schedule 2줄의 주석(#)을 해제하세요.
+  # schedule:
+  #   - cron: "0 0,9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -11,13 +12,9 @@ permissions:
 
 env:
   GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-  PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+  UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
   BLOGGER_CREDENTIALS_JSON: ${{ secrets.BLOGGER_CREDENTIALS_JSON }}
   PYTHONUNBUFFERED: "1"
-
-concurrency:
-  group: gemini-travel-review-writer
-  cancel-in-progress: false
 
 jobs:
   run-autopub:
