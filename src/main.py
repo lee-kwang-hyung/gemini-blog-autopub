@@ -135,7 +135,9 @@ def markdown_to_styled_html(md_text: str) -> str:
 
 
 def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
-    """Unsplash API에서 고해상도(가로 1200px 이상) 실사 사진만 선별해 대표 이미지와 출처 캡션을 생성."""
+    """Unsplash API에서 고해상도(가로 1200px 이상) 실사 사진만 선별하고,
+    정책 필수 출처 링크를 한국어·연회색(11px)·우측 정렬로 깔끔하게 삽입.
+    """
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
         log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
@@ -181,9 +183,11 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
             '<figure style="margin:0 0 20px 0;">'
             f'<img src="{img_url}" alt="{alt_text}" loading="lazy" '
             'style="width:100%;height:auto;border-radius:8px;object-fit:cover;">'
-            '<figcaption style="font-size:12px;color:#666;margin-top:6px;">'
-            f'Photo by <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer">{author_name}</a> '
-            f'on <a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer">Unsplash</a>'
+            '<figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">'
+            f'사진: <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer" '
+            f'style="color:#888888;text-decoration:none;">{author_name}</a> / '
+            f'<a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer" '
+            'style="color:#888888;text-decoration:none;">Unsplash</a>'
             "</figcaption></figure>\n"
         )
     except Exception as err:
