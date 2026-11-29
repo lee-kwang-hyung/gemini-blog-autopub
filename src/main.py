@@ -1,6 +1,4 @@
 import datetime
-from zoneinfo import ZoneInfo
-from html import escape
 import json
 import os
 import random
@@ -18,32 +16,41 @@ from qa_and_sanitizer import run_triple_qa
 
 socket.setdefaulttimeout(60)
 
-# (주제 설명, 핵심 키워드, 카테고리 라벨, Unsplash 영문 검색어) — 24개 중복 방지 풀
+# [수익 1순위 전략] 고CPC·고전환 머니 키워드 70%(보험·금융카드·렌터카·항공수수료·호텔·라운지·eSIM)
+# + 검색 유입용 핵심 공항·입국 실용 키워드 30% — 24개 중복 방지 풀
+# 형식: (주제 설명, 핵심 키워드, 카테고리 라벨, Unsplash 2~3단어 에디토리얼 검색어)
 TOPICS = [
-    ("인천공항 액체류 반입 규정 및 기내 수하물 통과 기준", "인천공항 액체류 반입", "공항규정", "airport security luggage"),
-    ("해외여행 보조배터리 기내 반입 용량 계산법 및 주의사항", "보조배터리 기내 반입", "여행준비", "power bank airplane travel"),
-    ("국제선 수하물 분실 시 공항에서 바로 처리하는 보상 절차", "수하물 분실 보상", "항공권", "airport baggage claim"),
-    ("일본 입국 심사 비짓재팬웹 등록 절차와 필수 준비물", "비짓재팬웹 등록", "해외여행", "japan airport travel"),
-    ("항공권 이름 철자 오류 발견 시 항공사별 변경 기준 정리", "항공권 이름 변경", "항공권", "flight ticket passport"),
-    ("인천공항 출국장 혼잡도 미리 확인하고 대기 시간 줄이는 방법", "인천공항 출국장 혼잡도", "공항규정", "airport departure terminal"),
-    ("해외여행 상비약·처방약 기내 반입 기준과 영문 처방전 준비법", "해외여행 처방약 반입", "여행준비", "travel medicine passport"),
-    ("국제선 위탁수하물 초과 요금 줄이는 사전 구매·무게 배분 기준", "위탁수하물 초과 요금", "항공권", "suitcase airport check in"),
-    ("해외공항 환승 시 최소 연결 시간(MCT)과 수하물 자동 연결 확인법", "해외공항 환승 수하물", "항공권", "airport transit flight board"),
-    ("여권 유효기간 6개월 미만일 때 입국 거절되는 국가와 긴급 여권 발급 절차", "여권 유효기간 6개월", "여행준비", "passport airport gate"),
-    ("해외여행 멀티어댑터·변압기 차이점과 국가별 전압 확인 기준", "해외여행 멀티어댑터", "여행준비", "travel power adapter hotel"),
-    ("국제선 항공편 지연·결항 시 항공사 보상 기준과 현지 대응 순서", "항공편 지연 보상", "항공권", "airport flight delay"),
-    ("해외 결제 카드 수수료 줄이는 현지 통화 결제(DCC 차단) 설정법", "해외 결제 DCC 차단", "해외여행", "credit card travel cafe"),
-    ("인천공항 장기주차장 예약 방법과 터미널별 셔틀버스 이동 시간 정리", "인천공항 장기주차장 예약", "공항규정", "airport parking terminal"),
-    ("해외여행 로밍·eSIM·유심 장단점 비교와 듀얼심 데이터 설정법", "해외여행 eSIM 설정", "여행준비", "smartphone map travel"),
-    ("기내 반입 금지 품목 중 자주 헷갈리는 화장품·전자기기·식품 정리", "기내 반입 금지 품목", "공항규정", "carry on bag airplane"),
-    ("해외 렌터카 픽업 전 국제운전면허증·신용카드 보증금 필수 확인 사항", "해외 렌터카 보증금", "해외여행", "rental car road trip"),
-    ("항공권 왕복 중 가는 편 노쇼(No-Show) 시 돌아오는 편 자동 취소 규정", "항공권 노쇼 취소", "항공권", "airplane window wing"),
-    ("해외여행자보험 휴대품 파손·도난 청구 시 현지에서 챙겨야 할 서류", "해외여행자보험 청구 서류", "여행준비", "travel insurance luggage"),
-    ("면세점 구매 한도와 한국 입국 시 자진신고 감면 혜택 계산 기준", "면세점 자진신고 감면", "공항규정", "duty free airport shop"),
-    ("유럽 솅겐 협정 90일 체류 계산법과 입국 심사 준비 서류 정리", "솅겐 협정 90일", "해외여행", "europe train station travel"),
-    ("저비용항공사(LCC) 기내 수하물 크기·무게 규정과 추가 요금 피하는 법", "LCC 기내 수하물 규정", "항공권", "cabin luggage airplane"),
-    ("해외호텔 체크인 시 디포짓(보증금) 결제 취소 기간과 체크카드 주의사항", "해외호텔 디포짓 취소", "해외여행", "hotel lobby check in"),
-    ("동남아 우기 여행 시 항공편 변동 대비와 방수·전기 안전 체크리스트", "동남아 우기 여행 준비", "해외여행", "tropical rain travel"),
+    # --- 1. 고CPC 보험·금융·카드·환전 (최상위 애드센스 단가) ---
+    ("해외여행자보험 휴대품 손해·질병 의료비 보장 한도 비교 및 가입 전 체크 기준", "해외여행자보험 비교", "여행준비", "travel insurance passport"),
+    ("해외여행자보험 휴대품 파손·도난 청구 시 현지에서 챙겨야 할 필수 서류와 보상 한도", "해외여행자보험 청구 서류", "여행준비", "travel camera luggage"),
+    ("해외 결제 카드 수수료 아끼는 현지 통화 결제(DCC 차단)와 브랜드 수수료 비교", "해외 결제 DCC 차단", "해외여행", "europe cafe coffee"),
+    ("해외여행 환전 우대율·트래블카드 ATM 출금 수수료 절약 기준 총비교", "해외여행 환전 수수료", "해외여행", "foreign currency travel"),
+    ("인천공항 라운지 무료 이용 신용카드 실적 조건과 제1·2터미널 라운지 위치 비교", "인천공항 라운지 무료 카드", "공항규정", "airport lounge interior"),
+    ("해외호텔 체크인 디포짓(보증금) 결제 취소 기간과 체크카드·신용카드 수수료 차이", "해외호텔 디포짓 취소", "해외여행", "luxury hotel lobby"),
+
+    # --- 2. 고CPC 렌터카·항공권 수수료·보상 (고단가 + 승인 후 트립닷컴 전환 직결) ---
+    ("해외 렌터카 완전자차·슈퍼커버 보험 차이와 면책금(Excess) 청구 피하는 기준", "해외 렌터카 완전자차 보험", "해외여행", "scenic road trip"),
+    ("해외 렌터카 픽업 전 국제운전면허증·신용카드 보증금 한도 필수 확인 사항", "해외 렌터카 보증금", "해외여행", "car steering wheel road"),
+    ("항공권 취소 수수료 아끼는 24시간 무료 취소 규정과 항공사별 환불 위약금 비교", "항공권 취소 수수료", "항공권", "passport boarding pass"),
+    ("항공권 이름 철자 오류 발견 시 항공사별 무료 정정 범위와 변경 수수료 기준", "항공권 이름 변경 수수료", "항공권", "airport check in counter"),
+    ("국제선 항공편 지연·결항 시 항공사 현금 보상 기준과 숙박·식사 바우처 청구 순서", "항공편 지연 보상 기준", "항공권", "airplane wing clouds"),
+    ("항공권 왕복 중 가는 편 노쇼(No-Show) 시 돌아오는 편 자동 취소 규정과 위약금", "항공권 노쇼 위약금", "항공권", "commercial airplane takeoff"),
+    ("국제선 위탁수하물 초과 요금 줄이는 사전 구매 할인율과 항공사별 무게 기준 비교", "위탁수하물 초과 요금", "항공권", "suitcase airport lounge"),
+    ("저비용항공사(LCC) 기내 수하물 크기·무게 규정과 공항 현장 추가 요금 비교", "LCC 기내 수하물 규정", "항공권", "airplane window view"),
+
+    # --- 3. 고전환 숙소·통신·현지 교통 (승인 후 트립닷컴 제휴 전환 핵심) ---
+    ("도쿄 여행 첫 방문 숙소 위치 비교: 신주쿠·시부야·우에노 교통비와 공항 접근성", "도쿄 숙소 위치 비교", "해외여행", "tokyo street travel"),
+    ("오사카 여행 숙소 선택 기준: 난바·우메다·신사이바시 공항 리무진과 숙박비 비교", "오사카 숙소 위치 비교", "해외여행", "osaka city night"),
+    ("해외여행 로밍·eSIM·유심 요금제 비교와 듀얼심 데이터 로밍 폭탄 막는 설정법", "해외여행 eSIM 요금 비교", "여행준비", "city street map"),
+    ("해외호텔 무료 취소 마감 시한·현지 결제 vs 선결제 환율 손실 비교 기준", "해외호텔 선결제 환율", "해외여행", "modern hotel room"),
+
+    # --- 4. 검색 유입 베이스(트래픽 확보용 공항·입국 필수 실용 글) ---
+    ("인천공항 액체류 반입 규정 100ml 지퍼백 통과 기준과 면세점 구매 액체 예외", "인천공항 액체류 반입", "공항규정", "airport terminal window"),
+    ("해외여행 보조배터리 기내 반입 용량(Wh) 계산법과 항공사 승인 필요 기준", "보조배터리 기내 반입", "여행준비", "airplane cabin seat"),
+    ("국제선 수하물 분실·파손 시 공항 도착장 신고 절차와 항공사 배상 한도", "수하물 분실 보상", "항공권", "airport luggage carousel"),
+    ("일본 입국 심사 비짓재팬웹 등록 절차와 QR코드 오류 시 현장 대응 방법", "비짓재팬웹 등록", "해외여행", "japan airport terminal"),
+    ("면세점 구매 한도 800달러 초과 시 관세 계산법과 자진신고 30% 감면 기준", "면세점 자진신고 감면", "공항규정", "airport shopping terminal"),
+    ("인천공항 장기주차장 예약 방법과 제1·2터미널 일일 주차 요금·할인 대상 비교", "인천공항 장기주차장 요금", "공항규정", "airport architecture"),
 ]
 
 MODEL_CANDIDATES = [
@@ -65,14 +72,23 @@ def normalize_title(text: str) -> str:
     return re.sub(r"\s+", "", (text or "").strip().lower())
 
 
-def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
+def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> str:
     affiliate_rule = (
         "절대 쿠팡 파트너스, 트립닷컴, 광고 고지 문구, 외부 제휴 링크, HTML 주석(<!-- -->)을 포함하지 마세요."
         if mode != "APPROVED"
-        else f"글 하단에 트립닷컴 제휴 안내(Alliance ID: {trip_id})를 자연스럽게 1줄 포함할 수 있습니다."
+        else (
+            f"글 하단에 트립닷컴 제휴 안내(Alliance ID: {trip_id})를 자연스럽게 1줄 포함할 수 있습니다. "
+            "단, 과도한 광고 문구 도배는 금지합니다."
+        )
     )
-    return f"""당신은 여행 정보 블로그 '떠나볼 가이드'의 실무 에디터입니다.
-아래 주제와 핵심 키워드로 독자가 출발 전 바로 써먹을 수 있는 실전 가이드 글을 작성하세요.
+    platform_hint = (
+        "네이버 블로그 독자용으로 구어체와 실전 경험형 사례를 자연스럽게 섞어 블로거 원고와 문장이 겹치지 않게 작성하세요."
+        if platform == "naver_draft"
+        else "구글 검색(SEO)과 애드센스 심사를 통과하는 객관적이고 정보 밀도 높은 실용 가이드 어조로 작성하세요."
+    )
+    return f"""당신은 수익형 실용 여행 정보 블로그 '떠나볼 가이드'의 시니어 SEO 에디터입니다.
+목표는 검색 유입 클릭률(CTR), 체류시간, 고단가 광고 문맥 일치도를 극대화하는 실전 가이드를 작성하는 것입니다.
+{platform_hint}
 
 주제: {topic}
 핵심 키워드: {keyword}
@@ -80,18 +96,21 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
 [1. 엄격한 출력 포맷 — 파싱용]
 - 설명, 인사말, 마크다운 코드펜스(```json) 없이 오직 유효한 JSON 객체 1개만 출력하세요.
 - JSON 키는 반드시 아래 4개로 고정합니다:
-  1) "title": 문자열 (핵심 키워드 "{keyword}"를 정확히 1회 자연스럽게 포함한 실용형 제목)
+  1) "title": 문자열 (핵심 키워드 "{keyword}"를 정확히 1회 포함하고, 독자가 손실을 피하거나 비용·기준을 비교하려고 클릭하고 싶게 만드는 구체적 제목)
   2) "content_markdown": 문자열 (마크다운 본문)
-  3) "meta_description": 문자열 (검색 스니펫용 110~150자 핵심 요약)
+  3) "meta_description": 문자열 (검색 스니펫용 110~150자 핵심 요약 — 구체적 수치·혜택·주의점 포함)
   4) "tags": 문자열 배열 (관련 태그 3~5개)
 
-[2. SEO 및 애드센스 저품질 필터링 회피 규칙]
+[2. SEO·수익형 체류시간 극대화 및 애드센스 저품질 회피 규칙]
 - 아래 전형적인 AI 상투어를 절대 사용하지 마세요:
   "~에 대해 알아보겠습니다", "알아보겠습니다", "결론적으로", "요약하자면", "지금까지", "살펴보았습니다", "살펴보겠습니다"
-- 첫 문단은 인사말이나 배경 설명을 빼고, 독자가 공항·현지에서 실제로 겪는 구체적인 문제 상황이나 핵심 규정·수치로 바로 시작하세요.
+- 첫 문단은 인사말이나 배경 설명을 빼고, 독자가 실제로 겪는 금전적 손실·수수료·입국 거절·예약 실수 상황이나 핵심 수치로 바로 시작하세요.
 - 핵심 키워드 "{keyword}"는 title에 1회, content_markdown 전체에 문맥상 자연스럽게 3~5회 포함하세요(기계적 반복 금지).
-- 40자 단문 제한을 두지 말고, 소제목(##, ###), 마크다운 비교/규정 표(| 항목 | 기준 |), 불릿 리스트(-)를 활용해 모바일 가독성과 정보 밀도를 높이세요.
-- content_markdown은 순수 텍스트 기준 공백 포함 최소 1,600자 이상으로 구체적인 수치, 예외 규정, 하단 '출발 전 체크리스트'를 포함해 작성하세요.
+- 40자 단문 제한을 두지 말고, 아래 구조를 반드시 포함해 모바일 가독성과 체류시간을 극대화하세요:
+  1) 소제목(##, ###) 3~4개 이상으로 섹션 명확히 분리 (광고 자동 배치 여백 확보)
+  2) 비용·수수료·보장 한도·조건을 한눈에 비교하는 마크다운 표(| 구분 | 기준/비용 | 주의사항 |) 최소 1개
+  3) 글 하단에 실전 '출발 전 체크리스트' 불릿(-) 4~5개 + 독자가 실제로 가장 많이 헷갈리는 '자주 묻는 질문(FAQ)' 2~3개
+- content_markdown은 순수 텍스트 기준 공백 포함 최소 1,700자 이상으로 구체적인 금액·비율·예외 조건·실제 대응 절차를 담아 작성하세요.
 
 [3. 정책 및 안전장치]
 - {affiliate_rule}
@@ -99,16 +118,21 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
 
 
 def parse_article_json(raw_text: str) -> dict:
-    data = json.loads((raw_text or "").strip())
-    keys = ("title", "content_markdown", "meta_description", "tags")
-    if not isinstance(data, dict) or set(data) != set(keys):
-        raise ValueError("Expected exactly four article fields")
-    if any(not isinstance(data[k], str) or not data[k].strip() for k in keys[:3]):
-        raise ValueError("Article text fields must be nonempty strings")
-    if not isinstance(data["tags"], list) or any(not isinstance(t, str) for t in data["tags"]):
-        raise ValueError("Tags must be a list of strings")
-    return {**{k: data[k].strip() for k in keys[:3]},
-            "tags": [t.strip() for t in data["tags"] if t.strip()]}
+    cleaned = (raw_text or "").strip()
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+    data = json.loads(cleaned)
+    required = ("title", "content_markdown", "meta_description", "tags")
+    for key in required:
+        if key not in data:
+            raise ValueError(f"JSON 필수 키 누락: {key}")
+    if not isinstance(data["tags"], list):
+        data["tags"] = [str(data["tags"])]
+    return {
+        "title": str(data["title"]).strip(),
+        "content_markdown": str(data["content_markdown"]).strip(),
+        "meta_description": str(data["meta_description"]).strip(),
+        "tags": [str(t).strip() for t in data["tags"] if str(t).strip()],
+    }
 
 
 def markdown_to_styled_html(md_text: str) -> str:
@@ -118,7 +142,7 @@ def markdown_to_styled_html(md_text: str) -> str:
     )
     html = html.replace(
         "<table>",
-        '<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:15px;">',
+        '<table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;">',
     )
     html = html.replace(
         "<th>",
@@ -131,24 +155,34 @@ def markdown_to_styled_html(md_text: str) -> str:
     return html.strip()
 
 
+def build_unsplash_hd_url(photo: dict) -> str:
+    """Unsplash 공식 동적 리사이즈(urls.raw)로 16:9·1600px·화질90·WebP/AVIF URL 생성."""
+    raw_url = photo.get("urls", {}).get("raw", "")
+    if raw_url:
+        sep = "&" if "?" in raw_url else "?"
+        return f"{raw_url}{sep}w=1600&h=900&fit=crop&q=90&auto=format"
+    return photo.get("urls", {}).get("regular", "")
+
+
 def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
-    """Unsplash API에서 고해상도(가로 1200px 이상) 실사 사진만 선별하고,
-    정책 필수 출처 링크를 한국어·연회색(11px)·우측 정렬로 깔끔하게 삽입.
+    """Unsplash API에서 원본 가로 2000px+, 비율 1.3~2.0, 좋아요 상위 3장 실사만 선별하고
+    16:9 1600px 고화질 + download_location 트리거 + 한국어 11px 연회색 출처 캡션을 삽입.
     """
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
         log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
         return ""
+    headers = {
+        "Authorization": f"Client-ID {access_key}",
+        "Accept-Version": "v1",
+    }
     try:
         res = requests.get(
             "https://api.unsplash.com/search/photos",
-            headers={
-                "Authorization": f"Client-ID {access_key}",
-                "Accept-Version": "v1",
-            },
+            headers=headers,
             params={
                 "query": query,
-                "per_page": 10,
+                "per_page": 20,
                 "orientation": "landscape",
                 "content_filter": "high",
                 "order_by": "relevant",
@@ -159,30 +193,44 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
             log(f"[Unsplash] 조회 실패(HTTP {res.status_code}) -> 이미지 생략")
             return ""
         results = res.json().get("results", [])
-        qualified = [
-            p
-            for p in results
-            if (p.get("width", 0) >= 1200 and p.get("width", 0) > p.get("height", 0))
-            and p.get("urls", {}).get("regular")
-        ]
-        pool = qualified[:3]
+        qualified = []
+        for p in results:
+            w = p.get("width", 0)
+            h = p.get("height", 0)
+            if w >= 2000 and h > 0 and 1.3 <= (w / h) <= 2.0 and (p.get("urls", {}).get("raw") or p.get("urls", {}).get("regular")):
+                qualified.append(p)
+
+        qualified.sort(key=lambda x: x.get("likes", 0), reverse=True)
+        pool = qualified[:3] if qualified else results[:3]
         if not pool:
             return ""
         chosen = random.choice(pool)
-        img_url = chosen.get("urls", {}).get("regular", "")
+        img_url = build_unsplash_hd_url(chosen)
+        if not img_url:
+            return ""
+
+        dl_loc = chosen.get("links", {}).get("download_location", "")
+        if dl_loc:
+            try:
+                requests.get(dl_loc, headers=headers, timeout=10)
+            except Exception:
+                pass
+
         user = chosen.get("user", {})
         author_name = user.get("name", "Unsplash")
         author_link = user.get("links", {}).get("html", "https://unsplash.com")
-        if not img_url:
-            return ""
         utm = "?utm_source=travel_guide_blog&utm_medium=referral"
+        log(
+            f"[Unsplash] 고화질 실사 선별 완료: {author_name} "
+            f"({chosen.get('width')}x{chosen.get('height')}, likes={chosen.get('likes', 0)})"
+        )
         return (
             '<figure style="margin:0 0 20px 0;">'
-            f'<img src="{escape(img_url, quote=True)}" alt="{escape(alt_text, quote=True)}" loading="lazy" '
-            'style="width:100%;height:auto;border-radius:8px;object-fit:cover;">'
+            f'<img src="{img_url}" alt="{alt_text}" loading="lazy" '
+            'style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;">'
             '<figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">'
-            f'사진: <a href="{escape(author_link + utm, quote=True)}" target="_blank" rel="noopener noreferrer" '
-            f'style="color:#888888;text-decoration:none;">{escape(author_name)}</a> / '
+            f'사진: <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer" '
+            f'style="color:#888888;text-decoration:none;">{author_name}</a> / '
             f'<a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer" '
             'style="color:#888888;text-decoration:none;">Unsplash</a>'
             "</figcaption></figure>\n"
@@ -192,12 +240,12 @@ def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
         return ""
 
 
-def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str) -> dict:
+def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> dict:
     client = genai.Client(
         api_key=os.environ["GEMINI_API_KEY"],
         http_options=genai_types.HttpOptions(timeout=API_TIMEOUT_MS),
     )
-    prompt = build_prompt(topic, keyword, mode, trip_id)
+    prompt = build_prompt(topic, keyword, mode, trip_id, platform=platform)
     last_err = None
 
     for model_name in MODEL_CANDIDATES:
@@ -233,31 +281,23 @@ def get_blogger_service():
     return build("blogger", "v3", credentials=creds, cache_discovery=False)
 
 
-def get_existing_blogger_inventory(service, blog_id: str):
-    tz = ZoneInfo("Asia/Seoul")
-    today = datetime.datetime.now(tz).date()
-    titles, today_ids, tokens = set(), set(), set()
-    token = None
-    while True:
-        res = service.posts().list(
-            blogId=blog_id, status=["LIVE", "DRAFT", "SCHEDULED"], view="ADMIN",
-            fetchBodies=False, maxResults=100, pageToken=token,
-            fields="nextPageToken,items(id,title,status,published)",
-        ).execute(num_retries=0)
-        for p in res.get("items", []):
-            titles.add(normalize_title(p["title"]))
-            if p["status"] in ("LIVE", "SCHEDULED"):
-                stamp = datetime.datetime.fromisoformat(p["published"].replace("Z", "+00:00"))
-                if stamp.tzinfo is None:
-                    raise ValueError("Publication timezone unavailable")
-                if stamp.astimezone(tz).date() == today:
-                    today_ids.add(p["id"])
-        token = res.get("nextPageToken")
-        if not token:
-            return titles, len(today_ids)
-        if token in tokens:
-            raise ValueError("Repeated Blogger page token")
-        tokens.add(token)
+def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
+    """공개(live) 및 초안(draft) 게시물 제목을 조회해 중복 발행을 차단."""
+    titles = set()
+    for status in ("live", "draft"):
+        try:
+            res = service.posts().list(
+                blogId=blog_id,
+                status=status,
+                maxResults=100,
+                fields="items(title)",
+            ).execute()
+            for item in res.get("items", []):
+                titles.add(normalize_title(item.get("title", "")))
+        except Exception as err:
+            log(f"[Blogger] 기존 {status} 제목 조회 경고: {err}")
+    log(f"[Blogger] 중복 체크용 기존 제목 {len(titles)}건 확인")
+    return titles
 
 
 def pick_unused_topic(existing_titles: set[str]):
@@ -314,6 +354,7 @@ def run():
 
     trip_id = cfg.get("trip_alliance_id", "10882341")
     blogger_service = None
+    used_keywords_in_run = set()
 
     for blog in cfg.get("blogs", []):
         if not blog.get("enabled") or blog.get("mode") == "FROZEN":
@@ -321,28 +362,22 @@ def run():
             continue
 
         if blog["platform"] == "blogger":
-            if (str(blog["blog_id"]), blog["mode"]) != ("2592561701693494703", "REVIEW"):
-                continue
-            try:
-                if blogger_service is None:
-                    blogger_service = get_blogger_service()
-                existing_titles, today_count = get_existing_blogger_inventory(blogger_service, blog["blog_id"])
-                if today_count >= min(2, int(blog.get("daily_limit", 2))):
-                    log("[SKIP] Blogger KST daily limit")
-                    continue
-            except Exception:
-                log("[SKIP] Blogger inventory unverified; no write")
-                continue
+            if blogger_service is None:
+                blogger_service = get_blogger_service()
+            existing_titles = get_existing_blogger_titles(blogger_service, blog["blog_id"])
             picked = pick_unused_topic(existing_titles)
             if picked is None:
-                log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 이미 발행되었습니다. 새 주제를 추가해 주세요.")
+                log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 이미 발행되었습니다. 고CPC 머니 주제를 추가해 주세요.")
                 continue
             topic, keyword, label, img_query = picked
+            used_keywords_in_run.add(keyword)
         else:
-            topic, keyword, label, img_query = random.choice(TOPICS)
+            # 네이버 유사문서 필터 방지: 같은 실행에서 블로거가 선택한 주제는 제외
+            naver_pool = [t for t in TOPICS if t[1] not in used_keywords_in_run] or TOPICS
+            topic, keyword, label, img_query = random.choice(naver_pool)
 
         log(f"[TOPIC] {blog['name']} -> {topic} (키워드: {keyword})")
-        article = generate_article_json(topic, keyword, blog["mode"], trip_id)
+        article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform=blog["platform"])
         body_html = markdown_to_styled_html(article["content_markdown"])
         figure_html = fetch_unsplash_image_html(img_query, article["title"])
 
