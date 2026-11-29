@@ -99,21 +99,16 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
 
 
 def parse_article_json(raw_text: str) -> dict:
-    cleaned = (raw_text or "").strip()
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
-    data = json.loads(cleaned)
-    required = ("title", "content_markdown", "meta_description", "tags")
-    for key in required:
-        if key not in data:
-            raise ValueError(f"JSON 필수 키 누락: {key}")
-    if not isinstance(data["tags"], list):
-        data["tags"] = [str(data["tags"])]
-    return {
-        "title": str(data["title"]).strip(),
-        "content_markdown": str(data["content_markdown"]).strip(),
-        "meta_description": str(data["meta_description"]).strip(),
-        "tags": [str(t).strip() for t in data["tags"] if str(t).strip()],
-    }
+    data = json.loads((raw_text or "").strip())
+    keys = ("title", "content_markdown", "meta_description", "tags")
+    if not isinstance(data, dict) or set(data) != set(keys):
+        raise ValueError("Expected exactly four article fields")
+    if any(not isinstance(data[k], str) or not data[k].strip() for k in keys[:3]):
+        raise ValueError("Article text fields must be nonempty strings")
+    if not isinstance(data["tags"], list) or any(not isinstance(t, str) for t in data["tags"]):
+        raise ValueError("Tags must be a list of strings")
+    return {**{k: data[k].strip() for k in keys[:3]},
+            "tags": [t.strip() for t in data["tags"] if t.strip()]}
 
 
 def markdown_to_styled_html(md_text: str) -> str:
