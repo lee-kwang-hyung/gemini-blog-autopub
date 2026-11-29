@@ -73,6 +73,23 @@ def normalize_title(text: str) -> str:
     return re.sub(r"\s+", "", (text or "").strip().lower())
 
 
+def clean_naver_tags(tags: list[str], fallback_keyword: str = "") -> list[str]:
+    """네이버 발행창·해시태그 인식 오류 방지: 공백·#·특수문자를 제거한 깔끔한 단일어 태그 5~8개 생성."""
+    cleaned = []
+    seen = set()
+    raw_list = list(tags or [])
+    if fallback_keyword:
+        raw_list.insert(0, fallback_keyword)
+    for item in raw_list:
+        token = re.sub(r"[^가-힣A-Za-z0-9]", "", str(item or ""))
+        if 2 <= len(token) <= 18 and token.lower() not in seen:
+            seen.add(token.lower())
+            cleaned.append(token)
+        if len(cleaned) >= 8:
+            break
+    return cleaned
+
+
 def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> str:
     affiliate_rule = (
         "절대 쿠팡 파트너스, 트립닷컴, 광고 고지 문구, 외부 제휴 링크, HTML 주석(<!-- -->)을 포함하지 마세요."
@@ -100,7 +117,7 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: st
   1) "title": 문자열 (핵심 키워드 "{keyword}"를 정확히 1회 포함하고, 독자가 손실을 피하거나 비용·기준을 비교하려고 클릭하고 싶게 만드는 구체적 제목)
   2) "content_markdown": 문자열 (마크다운 본문)
   3) "meta_description": 문자열 (검색 스니펫용 110~150자 핵심 요약 — 구체적 수치·혜택·주의점 포함)
-  4) "tags": 문자열 배열 (관련 태그 3~5개)
+  4) "tags": 문자열 배열 (띄어쓰기·특수문자·# 없는 깔끔한 검색 태그 5~7개, 예: ["해외여행자보험", "여행자보험비교", "해외여행준비"])
 
 [2. SEO·수익형 체류시간 극대화 및 애드센스 저품질 회피 규칙]
 - 아래 전형적인 AI 상투어를 절대 사용하지 마세요:
@@ -332,15 +349,20 @@ def publish_blogger(service, blog: dict, article: dict, html: str, default_label
     log(f"[Blogger] 발행 완료 | draft={is_draft} | url={res.get('url', 'DRAFT')}")
 
 
-def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html: str):
-    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙용 완성 HTML 저장."""
+def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html: str, keyword: str = ""):
+    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 네이버 발행창 태그 정상 등록(쉼표 구분/공백 제거) 완성 HTML 저장."""
     os.makedirs(output_dir, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
     safe_title = html_lib.escape(article["title"])
     safe_meta = html_lib.escape(article.get("meta_description", ""))
-    tags_line = " ".join(f"#{t.lstrip('#')}" for t in article.get("tags", []))
-    safe_tags = html_lib.escape(tags_line)
+
+    # 네이버 발행창 태그 입력칸용(쉼표 구분, #·공백 제거) + 본문 하단 해시태그용(#단일어) 동시 생성
+    clean_tags = clean_naver_tags(article.get("tags", []), fallback_keyword=keyword)
+    comma_tags = ",".join(clean_tags)
+    hash_tags = " ".join(f"#{t}" for t in clean_tags)
+    safe_comma_tags = html_lib.escape(comma_tags)
+    safe_hash_tags = html_lib.escape(hash_tags)
 
     page_html = f"""<!DOCTYPE html>
 <html lang="ko">
@@ -354,19 +376,20 @@ def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html
   .toolbar button, .toolbar a {{ border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }}
   .btn-title {{ background: #2563eb; color: #fff; }}
   .btn-body {{ background: #03c75a; color: #fff; }}
-  .btn-tags {{ background: #4b5563; color: #fff; }}
+  .btn-tags {{ background: #7c3aed; color: #fff; }}
   .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
   #toast {{ font-size: 13px; color: #a7f3d0; margin-left: 8px; }}
   .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.75; }}
   .meta-box {{ background: #f8fafc; border-left: 4px solid #03c75a; padding: 10px 14px; margin-bottom: 20px; font-size: 14px; color: #475569; }}
-  .tags-box {{ margin-top: 24px; padding-top: 14px; border-top: 1px solid #e2e8f0; color: #03c75a; font-weight: 600; }}
+  .tags-panel {{ margin-top: 24px; padding: 14px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; font-size: 14px; }}
+  .tags-panel code {{ display: block; margin-top: 6px; padding: 8px; background: #fff; border-radius: 6px; color: #5b21b6; font-weight: 600; word-break: break-all; }}
 </style>
 </head>
 <body>
 <div class="toolbar">
   <button class="btn-title" onclick="copyText('naver-title', '제목')">1. 제목 복사</button>
   <button class="btn-body" onclick="copyRichBody()">2. 본문(사진·표) 복사</button>
-  <button class="btn-tags" onclick="copyText('naver-tags', '태그')">3. 태그 복사</button>
+  <button class="btn-tags" onclick="copyText('naver-tags-comma', '발행창 태그')">3. 태그 복사(발행창용)</button>
   <span id="toast"></span>
   <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">4. 네이버 글쓰기 열기 ↗</a>
 </div>
@@ -375,19 +398,23 @@ def save_naver_draft(output_dir: str, article: dict, body_html: str, figure_html
   <div class="meta-box"><strong>검색 요약:</strong> {safe_meta}</div>
   <div id="naver-body">
     {figure_html}{body_html}
+    <p style="margin-top:20px;color:#03c75a;font-weight:600;">{safe_hash_tags}</p>
   </div>
-  <div class="tags-box" id="naver-tags">{safe_tags}</div>
+  <div class="tags-panel">
+    <strong>네이버 [발행] 팝업 태그 칸 붙여넣기용 (복사 후 Ctrl+V → Enter):</strong>
+    <code id="naver-tags-comma">{safe_comma_tags}</code>
+  </div>
 </div>
 <script>
 function showToast(msg) {{
   var el = document.getElementById('toast');
   el.textContent = msg;
-  setTimeout(function() {{ el.textContent = ''; }}, 2500);
+  setTimeout(function() {{ el.textContent = ''; }}, 3000);
 }}
 function copyText(id, label) {{
   var text = document.getElementById(id).innerText.trim();
   navigator.clipboard.writeText(text).then(function() {{
-    showToast(label + ' 복사 완료! 네이버에 Ctrl+V 하세요.');
+    showToast(label + ' 복사 완료! 네이버에 Ctrl+V 후 Enter 누르세요.');
   }});
 }}
 function copyRichBody() {{
@@ -399,7 +426,7 @@ function copyRichBody() {{
   sel.addRange(range);
   try {{
     document.execCommand('copy');
-    showToast('본문(사진·표 서식 포함) 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
+    showToast('본문(사진·표·해시태그 포함) 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
   }} catch (e) {{
     navigator.clipboard.writeText(node.innerText);
     showToast('텍스트 복사 완료.');
@@ -412,7 +439,7 @@ function copyRichBody() {{
 """
     with open(path, "w", encoding="utf-8") as f:
         f.write(page_html)
-    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path}")
+    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path} (태그 {len(clean_tags)}개: {comma_tags})")
 
 
 def run():
@@ -468,7 +495,13 @@ def run():
                 min_chars=blog.get("min_chars", 1200),
                 keyword=keyword,
             )
-            save_naver_draft(blog.get("output_dir", "outputs/naver"), article, qa["html"], figure_html)
+            save_naver_draft(
+                blog.get("output_dir", "outputs/naver"),
+                article,
+                qa["html"],
+                figure_html,
+                keyword=keyword,
+            )
 
     log("[DONE] 파이프라인 정상 종료")
 
