@@ -15,12 +15,32 @@ from qa_and_sanitizer import run_triple_qa
 
 socket.setdefaulttimeout(60)
 
+# '떠나볼 가이드' 전용 실용 여행·공항 주제 풀 (중복 발행 방지용 24개)
 TOPICS = [
     ("인천공항 액체류 반입 규정 및 기내 수하물 통과 기준", "공항규정", "airport security luggage"),
     ("해외여행 보조배터리 기내 반입 용량 계산법 및 주의사항", "여행준비", "power bank airplane travel"),
     ("국제선 수하물 분실 시 공항에서 바로 처리하는 보상 절차", "항공권", "airport baggage claim"),
     ("일본 입국 심사 비짓재팬웹 등록 절차와 필수 준비물", "해외여행", "japan airport travel"),
     ("항공권 이름 철자 오류 발견 시 항공사별 변경 기준 정리", "항공권", "flight ticket passport"),
+    ("인천공항 출국장 혼잡도 미리 확인하고 대기 시간 줄이는 방법", "공항규정", "airport departure terminal"),
+    ("해외여행 상비약·처방약 기내 반입 기준과 영문 처방전 준비법", "여행준비", "travel medicine passport"),
+    ("국제선 위탁수하물 초과 요금 줄이는 사전 구매·무게 배분 기준", "항공권", "suitcase airport check in"),
+    ("해외공항 환승 시 최소 연결 시간(MCT)과 수하물 자동 연결 확인법", "항공권", "airport transit flight board"),
+    ("여권 유효기간 6개월 미만일 때 입국 거절되는 국가와 긴급 여권 발급 절차", "여행준비", "passport airport gate"),
+    ("해외여행 멀티어댑터·변압기 차이점과 국가별 전압 확인 기준", "여행준비", "travel power adapter hotel"),
+    ("국제선 항공편 지연·결항 시 항공사 보상 기준과 현지 대응 순서", "항공권", "airport flight delay"),
+    ("해외 결제 카드 수수료 줄이는 현지 통화 결제(DCC 차단) 설정법", "해외여행", "credit card travel cafe"),
+    ("인천공항 장기주차장 예약 방법과 터미널별 셔틀버스 이동 시간 정리", "공항규정", "airport parking terminal"),
+    ("해외여행 로밍·eSIM·유심 장단점 비교와 듀얼심 데이터 설정법", "여행준비", "smartphone map travel"),
+    ("기내 반입 금지 품목 중 자주 헷갈리는 화장품·전자기기·식품 정리", "공항규정", "carry on bag airplane"),
+    ("해외 렌터카 픽업 전 국제운전면허증·신용카드 보증금 필수 확인 사항", "해외여행", "rental car road trip"),
+    ("항공권 왕복 중 가는 편 노쇼(No-Show) 시 돌아오는 편 자동 취소 규정", "항공권", "airplane window wing"),
+    ("해외여행자보험 휴대품 파손·도난 청구 시 현지에서 챙겨야 할 서류", "여행준비", "travel insurance luggage"),
+    ("면세점 구매 한도와 한국 입국 시 자진신고 감면 혜택 계산 기준", "공항규정", "duty free airport shop"),
+    ("유럽 솅겐 협정 90일 체류 계산법과 입국 심사 준비 서류 정리", "해외여행", "europe train station travel"),
+    ("저비용항공사(LCC) 기내 수하물 크기·무게 규정과 추가 요금 피하는 법", "항공권", "cabin luggage airplane"),
+    ("해외호텔 체크인 시 디포짓(보증금) 결제 취소 기간과 체크카드 주의사항", "해외여행", "hotel lobby check in"),
+    ("동남아 우기 여행 시 항공편 변동 대비와 방수·전기 안전 체크리스트", "해외여행", "tropical rain travel"),
 ]
 
 MODEL_CANDIDATES = [
@@ -28,7 +48,6 @@ MODEL_CANDIDATES = [
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
 ]
-# 중복 제거 (순서 유지)
 MODEL_CANDIDATES = list(dict.fromkeys(MODEL_CANDIDATES))
 RETRIES_PER_MODEL = 2
 RETRY_DELAY_SECONDS = 5
@@ -39,26 +58,52 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
-def fetch_pexels_image(query: str) -> str:
-    api_key = os.getenv("PEXELS_API_KEY", "").strip()
-    if not api_key:
+def normalize_title(text: str) -> str:
+    return re.sub(r"\s+", "", (text or "").strip().lower())
+
+
+def fetch_unsplash_image_html(query: str, alt_text: str) -> str:
+    """Unsplash API(무료 50회/시간, 핫링크 공식 허용)로 대표 이미지 1장과 출처 캡션을 생성.
+    UNSPLASH_ACCESS_KEY가 설정되지 않았으면 빈 문자열을 반환해 텍스트·HTML 표 중심 본문으로 안전하게 진행.
+    """
+    access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
+    if not access_key:
+        log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
         return ""
     try:
         res = requests.get(
-            "https://api.pexels.com/v1/search",
-            headers={"Authorization": api_key},
+            "https://api.unsplash.com/search/photos",
+            headers={
+                "Authorization": f"Client-ID {access_key}",
+                "Accept-Version": "v1",
+            },
             params={"query": query, "per_page": 5, "orientation": "landscape"},
             timeout=15,
         )
         if res.status_code != 200:
+            log(f"[Unsplash] 조회 실패(HTTP {res.status_code}) -> 이미지 생략")
             return ""
-        photos = res.json().get("photos", [])
-        if not photos:
+        results = res.json().get("results", [])
+        if not results:
             return ""
-        chosen = random.choice(photos)
-        return chosen.get("src", {}).get("large", "")
+        chosen = random.choice(results)
+        img_url = chosen.get("urls", {}).get("regular", "")
+        user = chosen.get("user", {})
+        author_name = user.get("name", "Unsplash")
+        author_link = user.get("links", {}).get("html", "https://unsplash.com")
+        if not img_url:
+            return ""
+        utm = "?utm_source=travel_guide_blog&utm_medium=referral"
+        return (
+            '<figure style="margin:0 0 20px 0;">'
+            f'<img src="{img_url}" alt="{alt_text}" style="width:100%;height:auto;border-radius:8px;">'
+            '<figcaption style="font-size:12px;color:#666;margin-top:6px;">'
+            f'Photo by <a href="{author_link}{utm}" target="_blank" rel="noopener noreferrer">{author_name}</a> '
+            f'on <a href="https://unsplash.com{utm}" target="_blank" rel="noopener noreferrer">Unsplash</a>'
+            "</figcaption></figure>\n"
+        )
     except Exception as err:
-        log(f"[Pexels] 이미지 조회 생략: {err}")
+        log(f"[Unsplash] 이미지 조회 예외 -> 생략: {err}")
         return ""
 
 
@@ -77,9 +122,12 @@ def generate_article(topic: str, mode: str, trip_id: str) -> str:
 주제: {topic}
 
 작성 규칙:
-1. 순수 텍스트 기준 공백 포함 1,600자 이상으로 구체적인 수치, 예외 규정, 체크리스트를 포함해 작성하세요.
-2. HTML 본문(<p>, <h2>, <h3>, <ul>, <li>, <table>)만 출력하고 ```html 코드펜스는 쓰지 마세요.
-3. {affiliate_rule}
+1. 순수 텍스트 기준 공백 포함 1,600자 이상으로 구체적인 수치, 예외 규정, 실제 공항·현지 대응 순서를 포함해 작성하세요.
+2. HTML 본문(<p>, <h2>, <h3>, <ul>, <li>, <table>, <thead>, <tbody>, <tr>, <th>, <td>, <div>)만 출력하고 ```html 코드펜스는 쓰지 마세요.
+3. 사진이 없어도 한눈에 읽히도록 반드시 아래 두 요소를 본문에 포함하세요:
+   - 핵심 기준을 정리한 깔끔한 HTML 요약표(<table>, border-collapse:collapse, 헤더 배경 #f4f6f8, 셀 padding:8px, 테두리 1px solid #ddd)
+   - 글 하단의 '출발 전 최종 체크리스트' 박스(<div style="background:#f8fafc;border:1px solid #dbe4ee;border-radius:8px;padding:16px;margin-top:20px;"> 안에 <ul> 체크 항목 4~5개)
+4. {affiliate_rule}
 """
     last_err = None
     for model_name in MODEL_CANDIDATES:
@@ -112,31 +160,31 @@ def get_blogger_service():
     return build("blogger", "v3", credentials=creds, cache_discovery=False)
 
 
-def todays_slots(service, blog):
-    # List all current live/scheduled posts, including externally created ones.
-    # Account in Asia/Seoul, regardless of the timezone used in Blogger responses.
-    from zoneinfo import ZoneInfo
-    tz = ZoneInfo("Asia/Seoul")
-    today = datetime.datetime.now(tz).date()
-    seen = set()
-    pages = set()
-    token = None
-    while True:
-        page = service.posts().list(blogId=blog["blog_id"], status=["LIVE", "SCHEDULED"],
-            view="ADMIN", fetchBodies=False, maxResults=500, pageToken=token,
-            fields="nextPageToken,items(id,published)").execute()
-        for item in page.get("items", []):
-            dt = datetime.datetime.fromisoformat(item["published"].replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                raise ValueError("unknown publication timezone")
-            if dt.astimezone(tz).date() == today:
-                seen.add(item["id"])
-        token = page.get("nextPageToken")
-        if not token:
-            return max(0, min(2, int(blog["daily_limit"])) - len(seen))
-        if token in pages:
-            raise ValueError("incomplete publication inventory")
-        pages.add(token)
+def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
+    """공개(live) 및 초안(draft) 게시물 제목을 조회해 중복 발행을 차단."""
+    titles = set()
+    for status in ("live", "draft"):
+        try:
+            req = service.posts().list(
+                blogId=blog_id,
+                status=status,
+                maxResults=100,
+                fields="items(title)",
+            )
+            res = req.execute()
+            for item in res.get("items", []):
+                titles.add(normalize_title(item.get("title", "")))
+        except Exception as err:
+            log(f"[Blogger] 기존 {status} 제목 조회 경고: {err}")
+    log(f"[Blogger] 중복 체크용 기존 제목 {len(titles)}건 확인")
+    return titles
+
+
+def pick_unused_topic(existing_titles: set[str]):
+    available = [t for t in TOPICS if normalize_title(t[0]) not in existing_titles]
+    if not available:
+        return None
+    return random.choice(available)
 
 
 def publish_blogger(service, blog: dict, title: str, html: str, label: str, is_draft: bool):
@@ -152,13 +200,12 @@ def publish_blogger(service, blog: dict, title: str, html: str, label: str, is_d
     log(f"[Blogger] 발행 완료 | draft={is_draft} | url={res.get('url', 'DRAFT')}")
 
 
-def save_naver_draft(output_dir: str, title: str, html: str, img_url: str):
+def save_naver_draft(output_dir: str, title: str, html: str, figure_html: str):
     os.makedirs(output_dir, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
-    img_tag = f'<p><img src="{img_url}" alt="{title}"></p>\n' if img_url else ""
     with open(path, "w", encoding="utf-8") as f:
-        f.write(f"<h1>{title}</h1>\n{img_tag}{html}")
+        f.write(f"<h1>{title}</h1>\n{figure_html}{html}")
     log(f"[Naver] 10초 복붙용 HTML 저장 완료: {path}")
 
 
@@ -168,35 +215,37 @@ def run():
         cfg = json.load(f)
 
     trip_id = cfg.get("trip_alliance_id", "10882341")
+    blogger_service = None
+
     for blog in cfg.get("blogs", []):
         if not blog.get("enabled") or blog.get("mode") == "FROZEN":
             log(f"[SKIP] {blog['name']} (동결 상태)")
             continue
 
         if blog["platform"] == "blogger":
-            if (str(blog.get("blog_id")), blog.get("id"), blog.get("mode")) != ("2592561701693494703", "travel_guide", "REVIEW"):
+            if blogger_service is None:
+                blogger_service = get_blogger_service()
+            existing_titles = get_existing_blogger_titles(blogger_service, blog["blog_id"])
+            picked = pick_unused_topic(existing_titles)
+            if picked is None:
+                log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 이미 발행되었습니다. 새 주제를 추가해 주세요.")
                 continue
-            try:
-                service = get_blogger_service()
-                if not todays_slots(service, blog):
-                    continue
-            except Exception:
-                log("[Blogger] 오늘 공개/예약 수 미확인: 쓰기 보류, 네이버 원고 계속")
-                continue
-        topic, label, img_query = random.choice(TOPICS)
+            topic, label, img_query = picked
+        else:
+            topic, label, img_query = random.choice(TOPICS)
+
         log(f"[TOPIC] {blog['name']} -> {topic}")
         raw_html = generate_article(topic, blog["mode"], trip_id)
-        img_url = fetch_pexels_image(img_query)
-        if img_url:
-            raw_html = f'<p><img src="{img_url}" alt="{topic}" style="max-width:100%;height:auto;"></p>\n' + raw_html
+        figure_html = fetch_unsplash_image_html(img_query, topic)
 
         if blog["platform"] == "blogger":
-            qa = run_triple_qa(topic, raw_html, blog["mode"], max(1300, blog.get("min_chars", 1300)), travel_only=True)
+            combined_html = figure_html + raw_html
+            qa = run_triple_qa(topic, combined_html, blog["mode"], blog.get("min_chars", 1300))
             log(f"[QA] {blog['name']} -> {qa['reason']}")
-            publish_blogger(service, blog, topic, qa["html"], label, qa["draft"])
+            publish_blogger(blogger_service, blog, topic, qa["html"], label, qa["draft"])
         elif blog["platform"] == "naver_draft":
             qa = run_triple_qa(topic, raw_html, "REVIEW", blog.get("min_chars", 1200))
-            save_naver_draft(blog.get("output_dir", "outputs/naver"), topic, qa["html"], img_url)
+            save_naver_draft(blog.get("output_dir", "outputs/naver"), topic, qa["html"], figure_html)
 
     log("[DONE] 파이프라인 정상 종료")
 
