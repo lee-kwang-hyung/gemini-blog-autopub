@@ -1,4 +1,6 @@
 import datetime
+import hashlib
+import hmac
 import html as html_lib
 import json
 import os
@@ -6,6 +8,7 @@ import random
 import re
 import socket
 import time
+import urllib.parse
 import markdown
 import requests
 from google import genai
@@ -54,6 +57,17 @@ TOPICS = [
     ("인천공항 장기주차장 예약 방법과 제1·2터미널 일일 주차 요금·할인 대상 비교", "인천공항 장기주차장 요금", "공항규정", "airport architecture"),
 ]
 
+# 네이버 전용 쿠팡 API 매핑 (물품 구매 의도가 명확한 주제에만 최대 2개 연결 — 블로거에는 절대 사용 금지)
+NAVER_COUPANG_PRODUCT_MAP = {
+    "보조배터리 기내 반입": "기내반입 보조배터리 10000mah",
+    "인천공항 액체류 반입": "기내반입 화장품 소분용기 100ml",
+    "위탁수하물 초과 요금": "여행용 캐리어 저울 디지털",
+    "LCC 기내 수하물 규정": "기내용 캐리어 20인치 경량",
+    "수하물 분실 보상": "여행용 네임택 캐리어 벨트",
+    "해외여행자보험 청구 서류": "여권 케이스 방수 파우치",
+    "해외여행 eSIM 요금 비교": "해외여행 멀티어댑터 고속충전",
+}
+
 MODEL_CANDIDATES = [
     os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
     "gemini-3.6-flash",
@@ -88,6 +102,89 @@ def clean_naver_tags(tags: list[str], fallback_keyword: str = "") -> list[str]:
         if len(cleaned) >= 8:
             break
     return cleaned
+
+
+def _coupang_hmac_header(method: str, path: str, query: str, access_key: str, secret_key: str) -> str:
+    datetime_gmt = time.strftime("%y%m%d", time.gmtime()) + "T" + time.strftime("%H%M%S", time.gmtime()) + "Z"
+    message = datetime_gmt + method + path + query
+    signature = hmac.new(
+        secret_key.encode("utf-8"),
+        message.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"CEA algorithm=HmacSHA256, access-key={access_key}, signed-date={datetime_gmt}, signature={signature}"
+
+
+def fetch_naver_coupang_html(topic_keyword: str, limit: int = 2) -> str:
+    """네이버 전용 쿠팡 파트너스 API 상품 카드(최대 2개, 최하단 배치 + 공정위 대가성 고지 포함).
+    주의: 블로거(떠나볼 가이드)에는 절대 호출하지 않으며, NAVER_ENABLE_COUPANG=true일 때만 활성화.
+    """
+    if os.getenv("NAVER_ENABLE_COUPANG", "false").strip().lower() != "true":
+        log("[Naver-Coupang] NAVER_ENABLE_COUPANG=false (애드포스트 심사 기간 비활성화)")
+        return ""
+    search_kw = NAVER_COUPANG_PRODUCT_MAP.get(topic_keyword, "")
+    if not search_kw:
+        log(f"[Naver-Coupang] 비구매형 주제({topic_keyword}) -> 저품질 방지를 위해 쿠팡 카드 생략")
+        return ""
+
+    access_key = os.getenv("COUPANG_ACCESS_KEY", "").strip()
+    secret_key = os.getenv("COUPANG_SECRET_KEY", "").strip()
+    if not access_key or not secret_key:
+        log("[Naver-Coupang] COUPANG_ACCESS_KEY/SECRET_KEY 미설정 -> 생략")
+        return ""
+
+    path = "/v2/providers/affiliate_open_api/apis/openapi/products/search"
+    query = urllib.parse.urlencode({"keyword": search_kw, "limit": limit})
+    url = f"https://api-gateway.coupang.com{path}?{query}"
+    auth = _coupang_hmac_header("GET", path, query, access_key, secret_key)
+
+    try:
+        res = requests.get(
+            url,
+            headers={"Authorization": auth, "Content-Type": "application/json;charset=UTF-8"},
+            timeout=15,
+        )
+        if res.status_code != 200:
+            log(f"[Naver-Coupang] API 오류(HTTP {res.status_code}) -> 생략")
+            return ""
+        products = res.json().get("data", {}).get("productData", [])[:limit]
+        if not products:
+            return ""
+
+        cards = []
+        for p in products:
+            name = html_lib.escape(str(p.get("productName", "")))
+            price = int(p.get("productPrice", 0) or 0)
+            link = html_lib.escape(str(p.get("productUrl", "")))
+            img = html_lib.escape(str(p.get("productImage", "")))
+            if not name or not link:
+                continue
+            cards.append(
+                '<div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #e5e7eb;'
+                'border-radius:8px;margin-bottom:10px;background:#fff;">'
+                f'<img src="{img}" alt="{name}" style="width:76px;height:76px;object-fit:cover;border-radius:6px;flex-shrink:0;">'
+                '<div style="flex:1;min-width:0;">'
+                f'<div style="font-size:14px;font-weight:600;color:#111;margin-bottom:4px;">{name}</div>'
+                f'<div style="font-size:14px;font-weight:700;color:#b91c1c;margin-bottom:6px;">{price:,}원</div>'
+                f'<a href="{link}" target="_blank" rel="sponsored nofollow noopener noreferrer" '
+                'style="display:inline-block;padding:6px 12px;background:#2563eb;color:#fff;font-size:12px;'
+                'font-weight:600;border-radius:5px;text-decoration:none;">쿠팡에서 상세 확인하기 ↗</a>'
+                "</div></div>"
+            )
+        if not cards:
+            return ""
+        log(f"[Naver-Coupang] 구매형 주제({topic_keyword}) 상품 카드 {len(cards)}건 생성 완료")
+        return (
+            '<div style="margin-top:24px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">'
+            '<p style="margin:0 0 12px 0;font-size:12px;color:#64748b;">'
+            '※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
+            "</p>"
+            + "".join(cards)
+            + "</div>"
+        )
+    except Exception as err:
+        log(f"[Naver-Coupang] 조회 예외 -> 생략: {err}")
+        return ""
 
 
 def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> str:
@@ -357,8 +454,9 @@ def save_naver_draft(
     figure_html: str,
     img_url: str = "",
     keyword: str = "",
+    coupang_html: str = "",
 ):
-    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 대표사진 다운로드 + 발행창 태그 정상 등록 HTML 저장."""
+    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 대표사진 저장 + 발행창 태그 + 선택적 최하단 쿠팡 카드."""
     os.makedirs(output_dir, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
@@ -377,6 +475,17 @@ def save_naver_draft(
         if img_url
         else ""
     )
+    coupang_btn = (
+        '<button class="btn-coupang" onclick="copyRichNode(\'naver-coupang\', \'쿠팡 카드(하단용)\')">'
+        "4-1. 쿠팡 카드 복사</button>"
+        if coupang_html
+        else ""
+    )
+    coupang_section = (
+        f'<div id="naver-coupang">{coupang_html}</div>'
+        if coupang_html
+        else ""
+    )
 
     page_html = f"""<!DOCTYPE html>
 <html lang="ko">
@@ -392,6 +501,7 @@ def save_naver_draft(
   .btn-body {{ background: #03c75a; color: #fff; }}
   .btn-tags {{ background: #7c3aed; color: #fff; }}
   .btn-img {{ background: #0891b2; color: #fff; }}
+  .btn-coupang {{ background: #dc2626; color: #fff; }}
   .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
   #toast {{ font-size: 13px; color: #a7f3d0; margin-left: 8px; }}
   .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.75; }}
@@ -403,9 +513,10 @@ def save_naver_draft(
 <body>
 <div class="toolbar">
   <button class="btn-title" onclick="copyText('naver-title', '제목')">1. 제목 복사</button>
-  <button class="btn-body" onclick="copyRichBody()">2. 본문(사진·표) 복사</button>
+  <button class="btn-body" onclick="copyRichNode('naver-body', '본문(클린)')">2. 본문(사진·표) 복사</button>
   <button class="btn-tags" onclick="copyText('naver-tags-comma', '발행창 태그')">3. 태그 복사(발행창용)</button>
   {download_btn}
+  {coupang_btn}
   <span id="toast"></span>
   <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">5. 네이버 글쓰기 열기 ↗</a>
 </div>
@@ -416,6 +527,7 @@ def save_naver_draft(
     {figure_html}{body_html}
     <p style="margin-top:20px;color:#03c75a;font-weight:600;">{safe_hash_tags}</p>
   </div>
+  {coupang_section}
   <div class="tags-panel">
     <strong>네이버 [발행] 팝업 태그 칸 붙여넣기용 (복사 후 Ctrl+V → Enter):</strong>
     <code id="naver-tags-comma">{safe_comma_tags}</code>
@@ -433,8 +545,8 @@ function copyText(id, label) {{
     showToast(label + ' 복사 완료! 네이버에 Ctrl+V 후 Enter 누르세요.');
   }});
 }}
-function copyRichBody() {{
-  var node = document.getElementById('naver-body');
+function copyRichNode(id, label) {{
+  var node = document.getElementById(id);
   var range = document.createRange();
   range.selectNodeContents(node);
   var sel = window.getSelection();
@@ -442,7 +554,7 @@ function copyRichBody() {{
   sel.addRange(range);
   try {{
     document.execCommand('copy');
-    showToast('본문(사진·표·해시태그 포함) 복사 완료! 사진이 빠지면 [4. 대표사진 저장] 후 드래그하세요.');
+    showToast(label + ' 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
   }} catch (e) {{
     navigator.clipboard.writeText(node.innerText);
     showToast('텍스트 복사 완료.');
@@ -472,7 +584,10 @@ function downloadCoverImage(url, filename) {{
 """
     with open(path, "w", encoding="utf-8") as f:
         f.write(page_html)
-    log(f"[Naver] 10초 원클릭 복붙 HTML 저장 완료: {path} (태그 {len(clean_tags)}개, 대표사진={'Y' if img_url else 'N'})")
+    log(
+        f"[Naver] 10초 원클릭 HTML 저장 완료: {path} "
+        f"(태그 {len(clean_tags)}개, 대표사진={'Y' if img_url else 'N'}, 쿠팡카드={'Y' if coupang_html else 'N'})"
+    )
 
 
 def run():
@@ -510,6 +625,7 @@ def run():
         figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
 
         if blog["platform"] == "blogger":
+            # 블로거 REVIEW 모드: 쿠팡 API 절대 미호출 + 3중 QA로 제휴·주석 100% 차단
             combined_html = figure_html + body_html
             qa = run_triple_qa(
                 article["title"],
@@ -528,6 +644,7 @@ def run():
                 min_chars=blog.get("min_chars", 1200),
                 keyword=keyword,
             )
+            coupang_html = fetch_naver_coupang_html(keyword, limit=2)
             save_naver_draft(
                 blog.get("output_dir", "outputs/naver"),
                 article,
@@ -535,6 +652,7 @@ def run():
                 figure_html,
                 img_url=img_url,
                 keyword=keyword,
+                coupang_html=coupang_html,
             )
 
     log("[DONE] 파이프라인 정상 종료")
