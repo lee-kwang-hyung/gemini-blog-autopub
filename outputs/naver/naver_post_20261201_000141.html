@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해외 ATM 원화 결제와 현지통화 출금, 어떤 버튼을 눌러야 수수료를 줄일까?</title>
+<style>
+:root{--navy:#18324a;--blue:#315f82;--sky:#eaf4fb;--line:#cbdbe6;--ink:#17222b;--muted:#5c6b76}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:var(--ink);font-family:Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.78}
+.wrap{max-width:880px;margin:0 auto;padding:20px}.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px rgba(24,50,74,.08)}
+button,.naver{border:0;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer;text-decoration:none}.copy{background:var(--navy);color:#fff}.cover{background:#d9ecf8;color:#14364d}.naver{background:#03c75a;color:#fff;margin-left:auto}
+.card{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,5vw,42px);box-shadow:0 7px 24px rgba(24,50,74,.06)}
+.hero{position:relative;overflow:hidden;border-radius:14px;min-height:390px;background:#233a4e}.hero img{width:100%;height:390px;object-fit:cover;display:block;opacity:.72}.hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,22,33,.08),rgba(8,22,33,.82))}.hero .copybox{position:absolute;left:0;right:0;bottom:0;padding:30px;color:#fff}.hero h1{margin:0;font-size:clamp(27px,5vw,44px);line-height:1.28}.hero p{margin:12px 0 0;font-size:17px}
+.credit{font-size:13px;color:var(--muted);margin:7px 2px 20px}.credit a{color:inherit}
+.article h2{margin:36px 0 12px;color:var(--navy);font-size:25px}.article h3{margin:25px 0 8px;color:var(--blue);font-size:20px}.article p{margin:11px 0}.lead{font-size:18px;background:var(--sky);border-left:5px solid var(--blue);padding:18px;border-radius:9px}
+.callout{background:#fff7dc;border:1px solid #ead899;border-radius:10px;padding:16px;margin:20px 0}.check{background:#edf7f1;border:1px solid #bfddca;border-radius:10px;padding:16px}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px}th,td{border:1px solid var(--line);padding:11px;vertical-align:top}th{background:var(--navy);color:#fff;text-align:left}tr:nth-child(even) td{background:#f7fafc}
+.sources{font-size:14px;background:#f7f8fa;border-radius:10px;padding:16px}.sources a{color:#164e73;word-break:break-all}
+.tags{margin-top:20px;background:#f3effa;border:1px solid #d9cbea;border-radius:10px;padding:15px}.tags code{display:block;margin-top:7px;word-break:break-all;color:#55347b}
+.toast{position:fixed;right:18px;bottom:18px;background:#152c3e;color:#fff;padding:11px 15px;border-radius:8px;display:none}
+@media(max-width:600px){.wrap{padding:10px}.card{padding:18px}.naver{margin-left:0;width:100%;text-align:center}.toolbar button{flex:1}.hero,.hero img{height:330px;min-height:330px}th,td{padding:8px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="toolbar">
+<button class="copy" onclick="copyText('post-title','제목')">1. 제목 복사</button>
+<button class="copy" onclick="copyRich('post-body','본문')">2. 본문 복사</button>
+<button class="copy" onclick="copyText('post-tags','태그')">3. 태그 복사</button>
+<button class="cover" onclick="downloadCover()">4. 커버 저장</button>
+<a class="naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">5. 네이버 글쓰기 열기 ↗</a>
+</div>
+<div class="card">
+<section class="hero" id="cover-area">
+<img id="cover-image" crossorigin="anonymous" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/ATM_2025.jpg?width=1280" alt="해외 현금 인출 상황을 설명하기 위한 실제 ATM 사진">
+<div class="shade"></div>
+<div class="copybox"><h1 id="post-title">해외 ATM 원화 결제와 현지통화 출금, 어떤 버튼을 눌러야 수수료를 줄일까?</h1><p>KRW·현지통화·WITHOUT CONVERSION 화면에서 실수하지 않는 법</p></div>
+</section>
+<p class="credit">사진: Mario A. P., <a href="https://commons.wikimedia.org/wiki/File:ATM_2025.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. 화면용 크기 조정 외 내용 변경 없음.</p>
+<article class="article" id="post-body">
+<p class="lead">해외 ATM 화면에 원화 금액과 현지통화 금액이 함께 뜬다면, 수수료를 줄이려는 목적에서는 보통 <strong>현지통화(Local Currency)</strong> 또는 <strong>WITHOUT CONVERSION</strong>을 선택하는 쪽이 유리합니다. 원화(KRW)를 고르면 ATM 운영사나 DCC 제공업체가 정한 환율과 마크업이 적용될 수 있으므로, 승인 버튼을 누르기 전에 통화와 별도 이용료를 각각 확인해야 합니다.</p>
+
+<h2>먼저 구분할 것: DCC 수수료와 ATM 이용료는 다릅니다</h2>
+<p>DCC(Dynamic Currency Conversion)는 해외 가맹점이나 ATM이 현지통화 금액을 카드 발급국 통화인 원화로 바꿔 보여주는 서비스입니다. 원화 청구액을 즉시 알 수 있다는 장점은 있지만, 변환 환율에 마크업이 포함될 수 있습니다. 금융감독원 자료를 인용한 찾기 쉬운 생활법령과 국내 카드사 안내에서는 해외 원화결제 시 추가 수수료 부담을 경고하고, 사전 차단 서비스를 안내합니다.</p>
+<p>반면 ATM 화면에 따로 표시되는 <strong>Access Fee, ATM Fee, Surcharge</strong>는 현금인출기 운영사가 받는 이용료입니다. 현지통화를 선택해 DCC를 거절해도 이 이용료는 남을 수 있습니다. 여기에 카드 발급사의 해외서비스 수수료나 국제브랜드 수수료가 별도로 붙을 수 있어, 화면의 한 항목만 보고 총비용을 판단하면 안 됩니다.</p>
+
+<table>
+<thead><tr><th>화면에 보이는 항목</th><th>뜻</th><th>확인할 행동</th></tr></thead>
+<tbody>
+<tr><td>KRW 또는 Home Currency</td><td>ATM 제공 환율로 원화 환산하는 DCC 선택</td><td>환율·마크업을 비교하지 못했다면 선택하지 않기</td></tr>
+<tr><td>Local Currency</td><td>여행지 통화로 거래하고 카드사가 환산</td><td>일반적으로 이 항목을 선택</td></tr>
+<tr><td>WITHOUT CONVERSION / Decline Conversion</td><td>ATM의 원화 환산을 거절</td><td>현지통화 출금을 계속한다는 뜻인지 금액을 재확인</td></tr>
+<tr><td>ATM Fee / Access Fee</td><td>ATM 운영사의 별도 이용료</td><td>금액이 크면 취소하고 다른 ATM과 비교</td></tr>
+<tr><td>Card issuer fee</td><td>카드사·국제브랜드의 해외 이용 수수료</td><td>출국 전 카드 약관이나 앱에서 확인</td></tr>
+</tbody>
+</table>
+
+<h2>ATM 앞에서 30초 안에 결정하는 순서</h2>
+<h3>1. 먼저 출금액과 현지통화 단위를 확인합니다</h3>
+<p>태국이라면 THB, 일본이라면 JPY, 유럽 유로 사용국이라면 EUR처럼 여행지 통화가 맞는지 봅니다. 원화 숫자가 크게 표시돼도 익숙하다는 이유로 바로 누르지 않습니다.</p>
+<h3>2. 원화 환산 제안은 거절하고 현지통화를 선택합니다</h3>
+<p>Visa는 DCC를 제공하는 가맹점과 ATM이 현지통화·카드 통화 금액, 적용 환율, 추가 수수료 또는 마크업을 명확하게 보여주고 소비자가 수락하거나 거절할 수 있어야 한다고 안내합니다. 필요한 정보가 보이지 않거나 특정 선택을 압박한다면 환전 제안을 거절하고 카드 발급사에 알리라고 권고합니다.</p>
+<h3>3. 거래 취소가 아니라 환전 거절인지 문구를 다시 봅니다</h3>
+<p><strong>Decline conversion</strong>은 출금 자체를 취소한다는 뜻이 아니라 ATM의 통화 변환을 거절한다는 의미로 쓰이는 경우가 많습니다. 다음 화면에서 현지통화 금액과 ATM 이용료가 그대로 표시되는지 확인한 뒤 진행합니다.</p>
+<h3>4. 영수증과 앱 알림을 남깁니다</h3>
+<p>ATM 영수증, 화면 사진, 카드 승인 알림을 보관하면 청구 통화와 금액을 비교하기 쉽습니다. 기기가 카드를 돌려준 뒤 현금을 받는 방식도 있고 순서가 반대인 곳도 있으므로, 카드·현금·영수증 세 가지를 챙긴 뒤 자리를 떠납니다.</p>
+
+<div class="callout"><strong>주의:</strong> “현지통화가 언제나 최저가”라고 단정할 수는 없습니다. 카드사 환율, 해외서비스 수수료, ATM 운영료, 계좌 상품의 면제 조건이 서로 다르기 때문입니다. 다만 DCC를 선택하면 ATM 쪽 환율과 마크업이 추가될 수 있어, 별도 비교 없이 원화를 고르는 행동은 피하는 것이 안전합니다.</div>
+
+<h2>출국 전에 해두면 좋은 설정</h2>
+<ul class="check">
+<li>카드사 앱에서 카드별 <strong>해외원화결제(DCC) 차단</strong>을 켭니다.</li>
+<li>해외 ATM 출금 가능 여부와 1회·1일 한도를 확인합니다.</li>
+<li>카드사 해외서비스 수수료와 국제브랜드 수수료를 확인합니다.</li>
+<li>여행지 은행 ATM의 운영 수수료를 비교하고 독립형 사설 ATM은 조건을 더 꼼꼼히 봅니다.</li>
+<li>비상용으로 서로 다른 결제망의 카드 두 장을 분리 보관합니다.</li>
+</ul>
+
+<h2>자주 묻는 질문</h2>
+<h3>Q. DCC 차단을 켰는데 ATM 출금이 거절되면 어떻게 하나요?</h3>
+<p>ATM이 원화결제만 허용하거나 카드 설정과 맞지 않을 수 있습니다. 같은 버튼을 반복하지 말고 다른 은행 ATM에서 현지통화 출금을 시도합니다. 차단 해제가 꼭 필요하다면 카드사 공식 앱에서 조건과 표시 환율을 확인한 뒤 판단합니다.</p>
+<h3>Q. 원화를 잘못 선택했다면 ATM에서 즉시 취소할 수 있나요?</h3>
+<p>현금이 나오기 전 취소가 가능하면 거래를 중단하고 처음부터 다시 진행할 수 있습니다. 이미 출금이 끝났다면 영수증과 승인 내역을 보관하고 카드사에 문의합니다. 본인이 화면에서 DCC에 동의한 거래는 단순히 환율이 불리했다는 이유만으로 취소가 보장되지는 않습니다.</p>
+<h3>Q. 체크카드도 DCC가 적용되나요?</h3>
+<p>해외 사용이 가능한 체크카드도 가맹점이나 ATM에서 원화 환산 선택지가 표시될 수 있습니다. 카드 종류보다 화면에 표시된 청구 통화와 환율, 별도 수수료를 확인하는 것이 중요합니다.</p>
+
+<h2>공식 근거</h2>
+<ul class="sources">
+<li><a href="https://www.visa.com/en-gb/personal/travel/dynamic-currency-conversion" target="_blank" rel="noopener noreferrer">Visa — Dynamic Currency Conversion Explained</a>: ATM·가맹점의 통화 선택, 환율·마크업 표시와 소비자의 거절 권리 안내.</li>
+<li><a href="https://easylaw.go.kr/CSP/CnpClsMainBtr.laf?ccfNo=2&amp;cciNo=1&amp;cnpClsNo=2&amp;csmSeq=2984&amp;popMenu=ov" target="_blank" rel="noopener noreferrer">찾기 쉬운 생활법령 — 신용카드 결제</a>: 해외 결제 환산 구조와 해외원화결제 사전차단 서비스 안내.</li>
+<li><a href="https://card.kbcard.com/SVC/DVIEW/HSDMCXPRISVC0254" target="_blank" rel="noopener noreferrer">KB국민카드 — 해외원화결제 차단 서비스</a>: 카드별 DCC 차단 신청 안내.</li>
+</ul>
+<p><small>확인일: 2026년 12월 1일. 카드사·ATM 운영사별 수수료와 화면 문구는 달라질 수 있으므로 실제 거래 화면과 본인 카드 약관을 우선하세요.</small></p>
+</article>
+<div class="tags"><strong>네이버 태그 7개</strong><code id="post-tags">해외ATM, 해외원화결제, DCC차단, 현지통화결제, 해외카드수수료, 여행경비절약, 해외여행준비</code></div>
+</div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none'},1800)}
+function copyText(id,label){var text=document.getElementById(id).innerText;navigator.clipboard.writeText(text).then(function(){toast(label+' 복사 완료')})}
+function copyRich(id,label){var node=document.getElementById(id);var blob=new Blob([node.innerHTML],{type:'text/html'});var plain=new Blob([node.innerText],{type:'text/plain'});if(window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'text/html':blob,'text/plain':plain})]).then(function(){toast(label+' 서식 복사 완료')})}else{copyText(id,label)}}
+function downloadCover(){var img=document.getElementById('cover-image');var canvas=document.createElement('canvas');canvas.width=1200;canvas.height=675;var c=canvas.getContext('2d');try{c.drawImage(img,0,0,1200,675);var g=c.createLinearGradient(0,180,0,675);g.addColorStop(0,'rgba(7,19,29,0.05)');g.addColorStop(1,'rgba(7,19,29,0.9)');c.fillStyle=g;c.fillRect(0,0,1200,675);c.fillStyle='#fff';c.font='bold 54px sans-serif';wrap(c,'해외 ATM, 원화와 현지통화 중 무엇을 선택할까?',70,480,1060,68);c.font='28px sans-serif';c.fillText('DCC 수수료를 피하는 30초 선택법',70,620);var a=document.createElement('a');a.download='naver_cover_20261201_atm_dcc.jpg';a.href=canvas.toDataURL('image/jpeg',.92);a.click();toast('커버 저장 완료')}catch(e){window.open(img.src,'_blank');toast('사진이 새 탭에서 열렸습니다')}}
+function wrap(c,text,x,y,max,w){var words=text.split(' '),line='';for(var n=0;n<words.length;n++){var test=line+words[n]+' ';if(c.measureText(test).width>max&&n>0){c.fillText(line,x,y);line=words[n]+' ';y+=w}else{line=test}}c.fillText(line,x,y)}
+</script>
+</body>
+</html>
