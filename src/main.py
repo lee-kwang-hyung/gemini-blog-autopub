@@ -405,23 +405,28 @@ def get_blogger_service():
     return build("blogger", "v3", credentials=creds, cache_discovery=False)
 
 
-def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
-    """공개(live)·예약(scheduled)·초안(draft) 게시물 제목을 모두 조회해 중복 발행을 차단."""
-    titles = set()
+def get_existing_blogger_state(service, blog_id: str):
+    """Read the full admin inventory before any write; fail closed on API errors."""
+    titles, today_ids = set(), set()
+    today = datetime.datetime.now(KST).date()
     for status in ("live", "scheduled", "draft"):
-        try:
+        token = None
+        while True:
             res = service.posts().list(
-                blogId=blog_id,
-                status=status,
-                maxResults=100,
-                fields="items(title)",
+                blogId=blog_id, status=status, view="ADMIN", maxResults=100,
+                pageToken=token, fields="nextPageToken,items(id,title,published,updated)",
             ).execute()
             for item in res.get("items", []):
                 titles.add(normalize_title(item.get("title", "")))
-        except Exception as err:
-            log(f"[Blogger] 기존 {status} 제목 조회 경고: {err}")
-    log(f"[Blogger] 중복 체크용 기존 제목 {len(titles)}건 확인")
-    return titles
+                stamp = item.get("published") or (item.get("updated") if status == "draft" else None)
+                if not stamp or not item.get("id"):
+                    raise ValueError("Blogger inventory missing post ID or date")
+                if datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(KST).date() == today:
+                    today_ids.add(item["id"])
+            token = res.get("nextPageToken")
+            if not token:
+                break
+    return titles, len(today_ids)
 
 
 def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str]):
@@ -466,7 +471,7 @@ def publish_blogger(
     mode_str = f"SCHEDULED({scheduled_iso})" if (not is_draft and scheduled_iso) else ("DRAFT" if is_draft else "LIVE")
     log(f"[Blogger] 발행 요청 시작: {blog['name']} ({mode_str}, labels={labels})")
     res = service.posts().insert(blogId=blog["blog_id"], body=body, isDraft=is_draft).execute()
-    log(f"[Blogger] 처리 완료 | status={mode_str} | url={res.get('url', 'DRAFT')}")
+    log(f"[Blogger] 처리 완료 | status={mode_str} | id={res.get('id')} | url={res.get('url', 'DRAFT')}")
 
 
 def save_naver_draft(
@@ -623,14 +628,16 @@ def run():
             continue
 
         # REVIEW 모드 블로거는 안전 상한(일 최대 2편) 유지, config/blogs.json의 daily_limit 반영
-        daily_count = int(blog.get("daily_limit", 1) or 1)
+        daily_count = max(0, int(blog.get("daily_limit", 1)))
         if blog["platform"] == "blogger" and blog.get("mode") == "REVIEW":
             daily_count = min(daily_count, 2)
 
         if blog["platform"] == "blogger":
             if blogger_service is None:
                 blogger_service = get_blogger_service()
-            existing_titles = get_existing_blogger_titles(blogger_service, blog["blog_id"])
+            existing_titles, today_count = get_existing_blogger_state(blogger_service, blog["blog_id"])
+            daily_count = max(0, daily_count - today_count)
+            log(f"[Blogger] Today: {today_count} existing; {daily_count} remaining")
 
             for idx in range(daily_count):
                 picked = pick_priority_unused_topic(existing_titles, used_keywords_in_run)
@@ -643,6 +650,10 @@ def run():
 
                 log(f"[TOPIC {idx + 1}/{daily_count}] {blog['name']} -> {topic} (키워드: {keyword})")
                 article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform="blogger")
+                if normalize_title(article["title"]) in existing_titles:
+                    log("[Blogger] Duplicate generated title; no write")
+                    continue
+                existing_titles.add(normalize_title(article["title"]))
                 body_html = markdown_to_styled_html(article["content_markdown"])
                 figure_html, _ = fetch_unsplash_image(img_query, article["title"])
                 combined_html = figure_html + body_html
@@ -655,14 +666,15 @@ def run():
                     keyword=keyword,
                 )
                 log(f"[QA] {blog['name']} -> {qa['reason']}")
-                scheduled_iso = compute_scheduled_iso_kst(idx)
+                review_only = blog.get("mode") == "REVIEW"
+                scheduled_iso = "" if review_only else compute_scheduled_iso_kst(idx)
                 publish_blogger(
                     blogger_service,
                     blog,
                     article,
                     qa["html"],
                     label,
-                    qa["draft"],
+                    review_only or qa["draft"],
                     scheduled_iso=scheduled_iso,
                 )
 
