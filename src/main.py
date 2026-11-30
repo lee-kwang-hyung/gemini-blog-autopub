@@ -19,43 +19,45 @@ from googleapiclient.discovery import build
 from qa_and_sanitizer import run_triple_qa
 
 socket.setdefaulttimeout(60)
+KST = datetime.timezone(datetime.timedelta(hours=9))
 
-# [수익 1순위 전략] 고CPC·고전환 머니 키워드 70%(보험·금융카드·렌터카·항공수수료·호텔·라운지·eSIM)
-# + 검색 유입용 핵심 공항·입국 실용 키워드 30% — 24개 중복 방지 풀
+# [최우선 순위 큐 — 수익 1순위 + 애드센스 승인 통과용 고CPC 머니 키워드]
+# pick_unused_topic()이 위에서부터 순서대로(1순위 -> 2순위 -> ...) 아직 미발행된 주제를 선택합니다.
 # 형식: (주제 설명, 핵심 키워드, 카테고리 라벨, Unsplash 2~3단어 에디토리얼 검색어)
 TOPICS = [
-    # --- 1. 고CPC 보험·금융·카드·환전 (최상위 애드센스 단가) ---
+    # === [최우선 TOP 5: 현재 떠나볼 가이드에 없는 최고 단가·승인 핵심 글] ===
     ("해외여행자보험 휴대품 손해·질병 의료비 보장 한도 비교 및 가입 전 체크 기준", "해외여행자보험 비교", "여행준비", "travel insurance passport"),
-    ("해외여행자보험 휴대품 파손·도난 청구 시 현지에서 챙겨야 할 필수 서류와 보상 한도", "해외여행자보험 청구 서류", "여행준비", "travel camera luggage"),
     ("해외 결제 카드 수수료 아끼는 현지 통화 결제(DCC 차단)와 브랜드 수수료 비교", "해외 결제 DCC 차단", "해외여행", "europe cafe coffee"),
+    ("해외 렌터카 완전자차·슈퍼커버 보험 차이와 면책금(Excess) 청구 피하는 기준", "해외 렌터카 완전자차 보험", "해외여행", "scenic road trip"),
+    ("항공권 취소 수수료 아끼는 24시간 무료 취소 규정과 항공사별 환불 위약금 비교", "항공권 취소 수수료", "항공권", "passport boarding pass"),
+    ("도쿄 여행 첫 방문 숙소 위치 비교: 신주쿠·시부야·우에노 교통비와 공항 접근성", "도쿄 숙소 위치 비교", "해외여행", "tokyo street travel"),
+
+    # === [6~18순위: 고CPC 금융·보험·항공·숙소·통신 머니 클러스터] ===
     ("해외여행 환전 우대율·트래블카드 ATM 출금 수수료 절약 기준 총비교", "해외여행 환전 수수료", "해외여행", "foreign currency travel"),
     ("인천공항 라운지 무료 이용 신용카드 실적 조건과 제1·2터미널 라운지 위치 비교", "인천공항 라운지 무료 카드", "공항규정", "airport lounge interior"),
+    ("오사카 여행 숙소 선택 기준: 난바·우메다·신사이바시 공항 리무진과 숙박비 비교", "오사카 숙소 위치 비교", "해외여행", "osaka city night"),
+    ("해외여행자보험 휴대품 파손·도난 청구 시 현지에서 챙겨야 할 필수 서류와 보상 한도", "해외여행자보험 청구 서류", "여행준비", "travel camera luggage"),
     ("해외호텔 체크인 디포짓(보증금) 결제 취소 기간과 체크카드·신용카드 수수료 차이", "해외호텔 디포짓 취소", "해외여행", "luxury hotel lobby"),
-
-    # --- 2. 고CPC 렌터카·항공권 수수료·보상 (고단가 + 승인 후 트립닷컴 전환 직결) ---
-    ("해외 렌터카 완전자차·슈퍼커버 보험 차이와 면책금(Excess) 청구 피하는 기준", "해외 렌터카 완전자차 보험", "해외여행", "scenic road trip"),
     ("해외 렌터카 픽업 전 국제운전면허증·신용카드 보증금 한도 필수 확인 사항", "해외 렌터카 보증금", "해외여행", "car steering wheel road"),
-    ("항공권 취소 수수료 아끼는 24시간 무료 취소 규정과 항공사별 환불 위약금 비교", "항공권 취소 수수료", "항공권", "passport boarding pass"),
-    ("항공권 이름 철자 오류 발견 시 항공사별 무료 정정 범위와 변경 수수료 기준", "항공권 이름 변경 수수료", "항공권", "airport check in counter"),
     ("국제선 항공편 지연·결항 시 항공사 현금 보상 기준과 숙박·식사 바우처 청구 순서", "항공편 지연 보상 기준", "항공권", "airplane wing clouds"),
     ("항공권 왕복 중 가는 편 노쇼(No-Show) 시 돌아오는 편 자동 취소 규정과 위약금", "항공권 노쇼 위약금", "항공권", "commercial airplane takeoff"),
     ("국제선 위탁수하물 초과 요금 줄이는 사전 구매 할인율과 항공사별 무게 기준 비교", "위탁수하물 초과 요금", "항공권", "suitcase airport lounge"),
     ("저비용항공사(LCC) 기내 수하물 크기·무게 규정과 공항 현장 추가 요금 비교", "LCC 기내 수하물 규정", "항공권", "airplane window view"),
-
-    # --- 3. 고전환 숙소·통신·현지 교통 (승인 후 트립닷컴 제휴 전환 핵심) ---
-    ("도쿄 여행 첫 방문 숙소 위치 비교: 신주쿠·시부야·우에노 교통비와 공항 접근성", "도쿄 숙소 위치 비교", "해외여행", "tokyo street travel"),
-    ("오사카 여행 숙소 선택 기준: 난바·우메다·신사이바시 공항 리무진과 숙박비 비교", "오사카 숙소 위치 비교", "해외여행", "osaka city night"),
     ("해외여행 로밍·eSIM·유심 요금제 비교와 듀얼심 데이터 로밍 폭탄 막는 설정법", "해외여행 eSIM 요금 비교", "여행준비", "city street map"),
     ("해외호텔 무료 취소 마감 시한·현지 결제 vs 선결제 환율 손실 비교 기준", "해외호텔 선결제 환율", "해외여행", "modern hotel room"),
+    ("면세점 구매 한도 800달러 초과 시 관세 계산법과 자진신고 30% 감면 기준", "면세점 자진신고 감면", "공항규정", "airport shopping terminal"),
 
-    # --- 4. 검색 유입 베이스(트래픽 확보용 공항·입국 필수 실용 글) ---
+    # === [19~24순위: 공항·입국 실용 유입 보강] ===
+    ("인천공항 장기주차장 예약 방법과 제1·2터미널 일일 주차 요금·할인 대상 비교", "인천공항 장기주차장 요금", "공항규정", "airport architecture"),
+    ("항공권 이름 철자 오류 발견 시 항공사별 무료 정정 범위와 변경 수수료 기준", "항공권 이름 변경 수수료", "항공권", "airport check in counter"),
     ("인천공항 액체류 반입 규정 100ml 지퍼백 통과 기준과 면세점 구매 액체 예외", "인천공항 액체류 반입", "공항규정", "airport terminal window"),
     ("해외여행 보조배터리 기내 반입 용량(Wh) 계산법과 항공사 승인 필요 기준", "보조배터리 기내 반입", "여행준비", "airplane cabin seat"),
     ("국제선 수하물 분실·파손 시 공항 도착장 신고 절차와 항공사 배상 한도", "수하물 분실 보상", "항공권", "airport luggage carousel"),
     ("일본 입국 심사 비짓재팬웹 등록 절차와 QR코드 오류 시 현장 대응 방법", "비짓재팬웹 등록", "해외여행", "japan airport terminal"),
-    ("면세점 구매 한도 800달러 초과 시 관세 계산법과 자진신고 30% 감면 기준", "면세점 자진신고 감면", "공항규정", "airport shopping terminal"),
-    ("인천공항 장기주차장 예약 방법과 제1·2터미널 일일 주차 요금·할인 대상 비교", "인천공항 장기주차장 요금", "공항규정", "airport architecture"),
 ]
+
+# 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 09:00, 2편째 18:00, 3편째 12:00, 4편째 15:00)
+PUBLISH_HOUR_SLOTS_KST = [9, 18, 12, 15, 20]
 
 # 네이버 전용 쿠팡 API 매핑 (물품 구매 의도가 명확한 주제에만 최대 2개 연결 — 블로거에는 절대 사용 금지)
 NAVER_COUPANG_PRODUCT_MAP = {
@@ -104,6 +106,16 @@ def clean_naver_tags(tags: list[str], fallback_keyword: str = "") -> list[str]:
     return cleaned
 
 
+def compute_scheduled_iso_kst(slot_index: int) -> str:
+    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 즉시 발행('')."""
+    now_kst = datetime.datetime.now(KST)
+    hour = PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)]
+    target = now_kst.replace(hour=hour, minute=0, second=0, microsecond=0)
+    if target > now_kst + datetime.timedelta(minutes=2):
+        return target.isoformat()
+    return ""
+
+
 def _coupang_hmac_header(method: str, path: str, query: str, access_key: str, secret_key: str) -> str:
     datetime_gmt = time.strftime("%y%m%d", time.gmtime()) + "T" + time.strftime("%H%M%S", time.gmtime()) + "Z"
     message = datetime_gmt + method + path + query
@@ -116,9 +128,7 @@ def _coupang_hmac_header(method: str, path: str, query: str, access_key: str, se
 
 
 def fetch_naver_coupang_html(topic_keyword: str, limit: int = 2) -> str:
-    """네이버 전용 쿠팡 파트너스 API 상품 카드(최대 2개, 최하단 배치 + 공정위 대가성 고지 포함).
-    주의: 블로거(떠나볼 가이드)에는 절대 호출하지 않으며, NAVER_ENABLE_COUPANG=true일 때만 활성화.
-    """
+    """네이버 전용 쿠팡 파트너스 API 상품 카드(최대 2개, 최하단 배치 + 공정위 대가성 고지 포함)."""
     if os.getenv("NAVER_ENABLE_COUPANG", "false").strip().lower() != "true":
         log("[Naver-Coupang] NAVER_ENABLE_COUPANG=false (애드포스트 심사 기간 비활성화)")
         return ""
@@ -177,7 +187,7 @@ def fetch_naver_coupang_html(topic_keyword: str, limit: int = 2) -> str:
         return (
             '<div style="margin-top:24px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">'
             '<p style="margin:0 0 12px 0;font-size:12px;color:#64748b;">'
-            '※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
+            "※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
             "</p>"
             + "".join(cards)
             + "</div>"
@@ -280,9 +290,7 @@ def build_unsplash_hd_url(photo: dict) -> str:
 
 
 def fetch_unsplash_image(query: str, alt_text: str) -> tuple[str, str]:
-    """Unsplash API에서 원본 가로 2000px+, 비율 1.3~2.0, 좋아요 상위 3장 실사만 선별하고
-    (figure_html, img_url) 튜플을 반환.
-    """
+    """Unsplash API에서 원본 가로 2000px+, 비율 1.3~2.0, 좋아요 상위 3장 실사만 선별."""
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
         log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
@@ -398,9 +406,9 @@ def get_blogger_service():
 
 
 def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
-    """공개(live) 및 초안(draft) 게시물 제목을 조회해 중복 발행을 차단."""
+    """공개(live)·예약(scheduled)·초안(draft) 게시물 제목을 모두 조회해 중복 발행을 차단."""
     titles = set()
-    for status in ("live", "draft"):
+    for status in ("live", "scheduled", "draft"):
         try:
             res = service.posts().list(
                 blogId=blog_id,
@@ -416,26 +424,35 @@ def get_existing_blogger_titles(service, blog_id: str) -> set[str]:
     return titles
 
 
-def pick_unused_topic(existing_titles: set[str]):
-    available = [
-        t
-        for t in TOPICS
-        if normalize_title(t[0]) not in existing_titles
-        and not any(normalize_title(t[1]) in et for et in existing_titles)
-    ]
-    if not available:
-        return None
-    return random.choice(available)
+def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str]):
+    """최우선 순위(TOPICS 위에서 아래 순서)로 아직 발행되지 않은 주제를 선택."""
+    for t in TOPICS:
+        topic, keyword = t[0], t[1]
+        if keyword in used_keywords:
+            continue
+        if normalize_title(topic) in existing_titles:
+            continue
+        if any(normalize_title(keyword) in et for et in existing_titles):
+            continue
+        return t
+    return None
 
 
-def publish_blogger(service, blog: dict, article: dict, html: str, default_label: str, is_draft: bool):
+def publish_blogger(
+    service,
+    blog: dict,
+    article: dict,
+    html: str,
+    default_label: str,
+    is_draft: bool,
+    scheduled_iso: str = "",
+):
     allowed = blog.get("allowed_labels", [])
     labels = [default_label] if default_label in allowed else ["해외여행"]
     for tag in article.get("tags", []):
         if tag in allowed and tag not in labels:
             labels.append(tag)
 
-    log(f"[Blogger] 발행 요청 시작: {blog['name']} (draft={is_draft}, labels={labels})")
     body = {
         "kind": "blogger#post",
         "blog": {"id": blog["blog_id"]},
@@ -443,8 +460,13 @@ def publish_blogger(service, blog: dict, article: dict, html: str, default_label
         "content": html,
         "labels": labels[:4],
     }
+    if not is_draft and scheduled_iso:
+        body["published"] = scheduled_iso
+
+    mode_str = f"SCHEDULED({scheduled_iso})" if (not is_draft and scheduled_iso) else ("DRAFT" if is_draft else "LIVE")
+    log(f"[Blogger] 발행 요청 시작: {blog['name']} ({mode_str}, labels={labels})")
     res = service.posts().insert(blogId=blog["blog_id"], body=body, isDraft=is_draft).execute()
-    log(f"[Blogger] 발행 완료 | draft={is_draft} | url={res.get('url', 'DRAFT')}")
+    log(f"[Blogger] 처리 완료 | status={mode_str} | url={res.get('url', 'DRAFT')}")
 
 
 def save_naver_draft(
@@ -458,7 +480,7 @@ def save_naver_draft(
 ):
     """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 대표사진 저장 + 발행창 태그 + 선택적 최하단 쿠팡 카드."""
     os.makedirs(output_dir, exist_ok=True)
-    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = datetime.datetime.now(KST).strftime("%Y%m%d_%H%M%S")
     path = os.path.join(output_dir, f"naver_post_{ts}.html")
     safe_title = html_lib.escape(article["title"])
     safe_meta = html_lib.escape(article.get("meta_description", ""))
@@ -481,11 +503,7 @@ def save_naver_draft(
         if coupang_html
         else ""
     )
-    coupang_section = (
-        f'<div id="naver-coupang">{coupang_html}</div>'
-        if coupang_html
-        else ""
-    )
+    coupang_section = f'<div id="naver-coupang">{coupang_html}</div>' if coupang_html else ""
 
     page_html = f"""<!DOCTYPE html>
 <html lang="ko">
@@ -591,7 +609,7 @@ function downloadCoverImage(url, filename) {{
 
 
 def run():
-    log("[START] Gemini Blog Autopub 파이프라인 시작")
+    log("[START] Gemini Blog Autopub 매일 09:00 KST 예약 게시 파이프라인 시작")
     with open("config/blogs.json", "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
@@ -604,58 +622,84 @@ def run():
             log(f"[SKIP] {blog['name']} (동결 상태)")
             continue
 
+        # REVIEW 모드 블로거는 안전 상한(일 최대 2편) 유지, config/blogs.json의 daily_limit 반영
+        daily_count = int(blog.get("daily_limit", 1) or 1)
+        if blog["platform"] == "blogger" and blog.get("mode") == "REVIEW":
+            daily_count = min(daily_count, 2)
+
         if blog["platform"] == "blogger":
             if blogger_service is None:
                 blogger_service = get_blogger_service()
             existing_titles = get_existing_blogger_titles(blogger_service, blog["blog_id"])
-            picked = pick_unused_topic(existing_titles)
-            if picked is None:
-                log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 이미 발행되었습니다. 고CPC 머니 주제를 추가해 주세요.")
-                continue
-            topic, keyword, label, img_query = picked
-            used_keywords_in_run.add(keyword)
-        else:
-            # 네이버 유사문서 필터 방지: 같은 실행에서 블로거가 선택한 주제는 제외
-            naver_pool = [t for t in TOPICS if t[1] not in used_keywords_in_run] or TOPICS
-            topic, keyword, label, img_query = random.choice(naver_pool)
 
-        log(f"[TOPIC] {blog['name']} -> {topic} (키워드: {keyword})")
-        article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform=blog["platform"])
-        body_html = markdown_to_styled_html(article["content_markdown"])
-        figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
+            for idx in range(daily_count):
+                picked = pick_priority_unused_topic(existing_titles, used_keywords_in_run)
+                if picked is None:
+                    log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 발행되었습니다. 고CPC 주제를 추가해 주세요.")
+                    break
+                topic, keyword, label, img_query = picked
+                used_keywords_in_run.add(keyword)
+                existing_titles.add(normalize_title(topic))
 
-        if blog["platform"] == "blogger":
-            # 블로거 REVIEW 모드: 쿠팡 API 절대 미호출 + 3중 QA로 제휴·주석 100% 차단
-            combined_html = figure_html + body_html
-            qa = run_triple_qa(
-                article["title"],
-                combined_html,
-                blog["mode"],
-                min_chars=blog.get("min_chars", 1300),
-                keyword=keyword,
-            )
-            log(f"[QA] {blog['name']} -> {qa['reason']}")
-            publish_blogger(blogger_service, blog, article, qa["html"], label, qa["draft"])
+                log(f"[TOPIC {idx + 1}/{daily_count}] {blog['name']} -> {topic} (키워드: {keyword})")
+                article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform="blogger")
+                body_html = markdown_to_styled_html(article["content_markdown"])
+                figure_html, _ = fetch_unsplash_image(img_query, article["title"])
+                combined_html = figure_html + body_html
+
+                qa = run_triple_qa(
+                    article["title"],
+                    combined_html,
+                    blog["mode"],
+                    min_chars=blog.get("min_chars", 1300),
+                    keyword=keyword,
+                )
+                log(f"[QA] {blog['name']} -> {qa['reason']}")
+                scheduled_iso = compute_scheduled_iso_kst(idx)
+                publish_blogger(
+                    blogger_service,
+                    blog,
+                    article,
+                    qa["html"],
+                    label,
+                    qa["draft"],
+                    scheduled_iso=scheduled_iso,
+                )
+
         elif blog["platform"] == "naver_draft":
-            qa = run_triple_qa(
-                article["title"],
-                body_html,
-                "REVIEW",
-                min_chars=blog.get("min_chars", 1200),
-                keyword=keyword,
-            )
-            coupang_html = fetch_naver_coupang_html(keyword, limit=2)
-            save_naver_draft(
-                blog.get("output_dir", "outputs/naver"),
-                article,
-                qa["html"],
-                figure_html,
-                img_url=img_url,
-                keyword=keyword,
-                coupang_html=coupang_html,
-            )
+            # 네이버 1편 필수 (daily_limit >= 1 보장)
+            naver_count = max(1, daily_count)
+            for idx in range(naver_count):
+                picked = pick_priority_unused_topic(set(), used_keywords_in_run)
+                if picked is None:
+                    picked = random.choice(TOPICS)
+                topic, keyword, label, img_query = picked
+                used_keywords_in_run.add(keyword)
 
-    log("[DONE] 파이프라인 정상 종료")
+                log(f"[TOPIC {idx + 1}/{naver_count}] {blog['name']} -> {topic} (키워드: {keyword})")
+                article = generate_article_json(topic, keyword, "REVIEW", trip_id, platform="naver_draft")
+                body_html = markdown_to_styled_html(article["content_markdown"])
+                figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
+                qa = run_triple_qa(
+                    article["title"],
+                    body_html,
+                    "REVIEW",
+                    min_chars=blog.get("min_chars", 1200),
+                    keyword=keyword,
+                )
+                coupang_html = fetch_naver_coupang_html(keyword, limit=2)
+                save_naver_draft(
+                    blog.get("output_dir", "outputs/naver"),
+                    article,
+                    qa["html"],
+                    figure_html,
+                    img_url=img_url,
+                    keyword=keyword,
+                    coupang_html=coupang_html,
+                )
+                time.sleep(2)
+
+    log("[DONE] 매일 09:00 KST 파이프라인 정상 종료")
 
 
 if __name__ == "__main__":
