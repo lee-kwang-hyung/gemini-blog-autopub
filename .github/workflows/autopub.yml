@@ -1,10 +1,9 @@
 name: Gemini Blog Autopub v1.0
 
 on:
-  # 애드센스 APPROVED 전환 전까지는 중복·과다 발행 방지를 위해 수동 실행(workflow_dispatch) 유지
-  # 승인 완료 후 자동 발행을 켜려면 아래 schedule 2줄의 주석(#)을 해제하세요.
-  # schedule:
-  #   - cron: "0 0,9 * * *"
+  schedule:
+    # 매일 오전 08:30 KST (UTC 전날 23:30) 자동 실행 -> Blogger 09:00 KST 정각 예약 게시 + 네이버 필수 1편 생성
+    - cron: "30 23 * * *"
   workflow_dispatch:
 
 permissions:
