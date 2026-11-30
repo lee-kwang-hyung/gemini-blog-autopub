@@ -107,7 +107,7 @@ def clean_naver_tags(tags: list[str], fallback_keyword: str = "") -> list[str]:
 
 
 def compute_scheduled_iso_kst(slot_index: int) -> str:
-    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 즉시 발행('')."""
+    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 예약 불가('')."""
     now_kst = datetime.datetime.now(KST)
     hour = PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)]
     target = now_kst.replace(hour=hour, minute=0, second=0, microsecond=0)
@@ -407,7 +407,7 @@ def get_blogger_service():
 
 def get_existing_blogger_state(service, blog_id: str):
     """Read the full admin inventory before any write; fail closed on API errors."""
-    titles, today_ids = set(), set()
+    titles, today_ids, occupied_hours = set(), set(), set()
     today = datetime.datetime.now(KST).date()
     for status in ("live", "scheduled", "draft"):
         token = None
@@ -421,12 +421,15 @@ def get_existing_blogger_state(service, blog_id: str):
                 stamp = item.get("published") or (item.get("updated") if status == "draft" else None)
                 if not stamp or not item.get("id"):
                     raise ValueError("Blogger inventory missing post ID or date")
-                if datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(KST).date() == today:
+                local = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(KST)
+                if local.date() == today:
                     today_ids.add(item["id"])
+                    if status != "draft":
+                        occupied_hours.add(local.hour)
             token = res.get("nextPageToken")
             if not token:
                 break
-    return titles, len(today_ids)
+    return titles, len(today_ids), occupied_hours
 
 
 def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str]):
@@ -465,13 +468,31 @@ def publish_blogger(
         "content": html,
         "labels": labels[:4],
     }
-    if not is_draft and scheduled_iso:
-        body["published"] = scheduled_iso
-
-    mode_str = f"SCHEDULED({scheduled_iso})" if (not is_draft and scheduled_iso) else ("DRAFT" if is_draft else "LIVE")
-    log(f"[Blogger] 발행 요청 시작: {blog['name']} ({mode_str}, labels={labels})")
-    res = service.posts().insert(blogId=blog["blog_id"], body=body, isDraft=is_draft).execute()
-    log(f"[Blogger] 처리 완료 | status={mode_str} | id={res.get('id')} | url={res.get('url', 'DRAFT')}")
+    if not is_draft:
+        if not scheduled_iso or datetime.datetime.fromisoformat(scheduled_iso) <= datetime.datetime.now(KST):
+            log("[Blogger] No future slot; no write")
+            return
+    posts = service.posts()
+    # Blogger documents publishDate on posts.publish, not on posts.insert.
+    created = posts.insert(blogId=blog["blog_id"], body=body, isDraft=True).execute()
+    post_id = created["id"]
+    log(f"[Blogger] Draft saved | id={post_id}")
+    if is_draft:
+        return
+    if datetime.datetime.fromisoformat(scheduled_iso) <= datetime.datetime.now(KST):
+        raise RuntimeError(f"Blogger slot elapsed after draft save; recover same id={post_id}")
+    try:
+        posts.publish(blogId=blog["blog_id"], postId=post_id, publishDate=scheduled_iso).execute()
+    except Exception:
+        log(f"[Blogger] Publish response unknown; verify existing id={post_id} without retry")
+        observed = posts.get(blogId=blog["blog_id"], postId=post_id, view="ADMIN").execute()
+    else:
+        observed = posts.get(blogId=blog["blog_id"], postId=post_id, view="ADMIN").execute()
+    actual = observed.get("published", "")
+    if (observed.get("status", "").upper() != "SCHEDULED" or not actual
+        or datetime.datetime.fromisoformat(actual.replace("Z", "+00:00")) != datetime.datetime.fromisoformat(scheduled_iso)):
+        raise RuntimeError(f"Blogger scheduling unverified; preserve same id={post_id}, status={observed.get('status')}")
+    log(f"[Blogger] SCHEDULED verified | id={post_id} | time={scheduled_iso}")
 
 
 def save_naver_draft(
@@ -635,7 +656,7 @@ def run():
         if blog["platform"] == "blogger":
             if blogger_service is None:
                 blogger_service = get_blogger_service()
-            existing_titles, today_count = get_existing_blogger_state(blogger_service, blog["blog_id"])
+            existing_titles, today_count, occupied_hours = get_existing_blogger_state(blogger_service, blog["blog_id"])
             daily_count = max(0, daily_count - today_count)
             log(f"[Blogger] Today: {today_count} existing; {daily_count} remaining")
 
@@ -662,19 +683,23 @@ def run():
                     article["title"],
                     combined_html,
                     blog["mode"],
-                    min_chars=blog.get("min_chars", 1300),
+                    min_chars=max(1300, int(blog.get("min_chars", 1300))) if blog["mode"] == "REVIEW" else blog.get("min_chars", 1300),
                     keyword=keyword,
                 )
                 log(f"[QA] {blog['name']} -> {qa['reason']}")
-                review_only = blog.get("mode") == "REVIEW"
-                scheduled_iso = "" if review_only else compute_scheduled_iso_kst(idx)
+                slot_index = today_count + idx
+                scheduled_iso = (
+                    compute_scheduled_iso_kst(slot_index)
+                    if qa["ok"] and PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)] not in occupied_hours
+                    else ""
+                )
                 publish_blogger(
                     blogger_service,
                     blog,
                     article,
                     qa["html"],
                     label,
-                    review_only or qa["draft"],
+                    not qa["ok"],
                     scheduled_iso=scheduled_iso,
                 )
 
