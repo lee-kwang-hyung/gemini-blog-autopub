@@ -42,7 +42,7 @@ def run_triple_qa(
     min_chars: int = 1300,
     keyword: str = "",
 ) -> dict:
-    """1차 제휴/주석 정제 -> 2차 본문 길이 검사 -> 3차 제목-본문 정합성 및 AI 상투어·키워드 검사"""
+    """1차 제휴/주석 정제 -> 2차 본문 길이 검사 -> 3차 제목-본문 정합성 및 AI 상투어·키워드 밀도 검사"""
     final_html = sanitize_review_mode(html) if mode == "REVIEW" else (html or "").strip()
     plain = strip_html(final_html)
 
@@ -73,11 +73,16 @@ def run_triple_qa(
         return {"ok": False, "reason": "TITLE_BODY_MISMATCH", "html": final_html, "draft": True}
 
     if keyword:
-        kw_count = plain.lower().count(keyword.lower())
-        if (title or "").lower().count(keyword.lower()) != 1 or not 3 <= kw_count <= 5:
+        # 띄어쓰기 차이를 허용하고, 3,500~5,000자 장문에서는 길이에 비례해 자연스러운 상한 허용
+        norm_kw = re.sub(r"\s+", "", keyword.lower())
+        norm_title = re.sub(r"\s+", "", (title or "").lower())
+        norm_plain = re.sub(r"\s+", "", plain.lower())
+        kw_count = norm_plain.count(norm_kw)
+        max_allowed = max(8, len(plain) // 350)
+        if norm_kw not in norm_title or kw_count < 2 or kw_count > max_allowed:
             return {
                 "ok": False,
-                "reason": f"KEYWORD_DENSITY_OUT_OF_RANGE(count={kw_count})",
+                "reason": f"KEYWORD_DENSITY_OUT_OF_RANGE(count={kw_count},max={max_allowed})",
                 "html": final_html,
                 "draft": True,
             }
