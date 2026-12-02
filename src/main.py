@@ -409,7 +409,7 @@ def get_existing_blogger_state(service, blog_id: str):
     """Read the full admin inventory before any write; fail closed on API errors."""
     titles, today_ids, occupied_hours = set(), set(), set()
     today = datetime.datetime.now(KST).date()
-    for status in ("live", "scheduled", "draft"):
+    for status in ("LIVE", "SCHEDULED", "DRAFT"):
         token = None
         while True:
             res = service.posts().list(
@@ -418,13 +418,13 @@ def get_existing_blogger_state(service, blog_id: str):
             ).execute()
             for item in res.get("items", []):
                 titles.add(normalize_title(item.get("title", "")))
-                stamp = item.get("published") or (item.get("updated") if status == "draft" else None)
+                stamp = item.get("published") or (item.get("updated") if status == "DRAFT" else None)
                 if not stamp or not item.get("id"):
                     raise ValueError("Blogger inventory missing post ID or date")
                 local = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(KST)
                 if local.date() == today:
                     today_ids.add(item["id"])
-                    if status != "draft":
+                    if status != "DRAFT":
                         occupied_hours.add(local.hour)
             token = res.get("nextPageToken")
             if not token:
