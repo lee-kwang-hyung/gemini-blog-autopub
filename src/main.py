@@ -446,6 +446,27 @@ def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str
     return None
 
 
+def reservation_time_matches(response_time: str, requested_time: str) -> bool:
+    try:
+        resp_dt = datetime.datetime.fromisoformat(response_time.replace("Z", "+00:00"))
+        req_dt = datetime.datetime.fromisoformat(requested_time.replace("Z", "+00:00"))
+        if resp_dt.utcoffset() is None or req_dt.utcoffset() is None:
+            return False
+        resp_dt = resp_dt.astimezone(datetime.timezone.utc)
+        req_dt = req_dt.astimezone(datetime.timezone.utc)
+        return abs((resp_dt - req_dt).total_seconds()) <= 120
+    except (AttributeError, ValueError):
+        return False
+
+
+def manual_morning_live(slot_index, now_kst, occupied_hours, qa_ok, event_name):
+    return (
+        event_name == "workflow_dispatch" and slot_index == 0 and qa_ok
+        and 9 not in occupied_hours
+        and now_kst >= now_kst.replace(hour=9, minute=0, second=0, microsecond=0)
+    )
+
+
 def publish_blogger(
     service,
     blog: dict,
@@ -454,6 +475,7 @@ def publish_blogger(
     default_label: str,
     is_draft: bool,
     scheduled_iso: str = "",
+    immediate_live: bool = False,
 ):
     allowed = blog.get("allowed_labels", [])
     labels = [default_label] if default_label in allowed else ["해외여행"]
@@ -468,6 +490,17 @@ def publish_blogger(
         "content": html,
         "labels": labels[:4],
     }
+    if immediate_live:
+        if is_draft or scheduled_iso:
+            raise ValueError("Immediate LIVE requires QA pass and no reservation time")
+        posts = service.posts()
+        created = posts.insert(blogId=blog["blog_id"], body=body, isDraft=False).execute()
+        post_id = created["id"]
+        observed = posts.get(blogId=blog["blog_id"], postId=post_id, view="ADMIN").execute()
+        if observed.get("status", "").upper() != "LIVE":
+            raise RuntimeError(f"Blogger LIVE unverified; preserve same id={post_id}, status={observed.get('status')}")
+        log(f"[Blogger] LIVE verified | id={post_id}")
+        return
     if not is_draft:
         if not scheduled_iso or datetime.datetime.fromisoformat(scheduled_iso) <= datetime.datetime.now(KST):
             log("[Blogger] No future slot; no write")
@@ -489,8 +522,7 @@ def publish_blogger(
     else:
         observed = posts.get(blogId=blog["blog_id"], postId=post_id, view="ADMIN").execute()
     actual = observed.get("published", "")
-    if (observed.get("status", "").upper() != "SCHEDULED" or not actual
-        or datetime.datetime.fromisoformat(actual.replace("Z", "+00:00")) != datetime.datetime.fromisoformat(scheduled_iso)):
+    if observed.get("status", "").upper() != "SCHEDULED" or not reservation_time_matches(actual, scheduled_iso):
         raise RuntimeError(f"Blogger scheduling unverified; preserve same id={post_id}, status={observed.get('status')}")
     log(f"[Blogger] SCHEDULED verified | id={post_id} | time={scheduled_iso}")
 
@@ -693,6 +725,10 @@ def run():
                     if qa["ok"] and PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)] not in occupied_hours
                     else ""
                 )
+                immediate_live = not scheduled_iso and manual_morning_live(
+                    slot_index, datetime.datetime.now(KST), occupied_hours,
+                    qa["ok"], os.getenv("GITHUB_EVENT_NAME"),
+                )
                 publish_blogger(
                     blogger_service,
                     blog,
@@ -701,6 +737,7 @@ def run():
                     label,
                     not qa["ok"],
                     scheduled_iso=scheduled_iso,
+                    immediate_live=immediate_live,
                 )
 
         elif blog["platform"] == "naver_draft":
