@@ -10,7 +10,7 @@
       "blog_id": "2592561701693494703",
       "enabled": true,
       "mode": "REVIEW",
-      "daily_limit": 2,
+      "daily_limit": 1,
       "min_chars": 1300,
       "allowed_labels": ["해외여행", "공항규정", "항공권", "여행준비"]
     },
@@ -35,7 +35,7 @@
       "enabled": true,
       "mode": "SEMI_AUTO",
       "daily_limit": 1,
-      "min_chars": 1200,
+      "min_chars": 1700,
       "output_dir": "outputs/naver"
     }
   ]
