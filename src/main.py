@@ -475,18 +475,21 @@ def get_blogger_service():
 
 
 def get_existing_blogger_state(service, blog_id: str):
-    """Read the full admin inventory before any write; fail closed on API errors."""
-    titles, today_ids, occupied_hours = set(), set(), set()
+    """Read the full admin inventory before any write; also collect LIVE (title, url) for internal linking."""
+    titles, today_ids, occupied_hours, live_posts = set(), set(), set(), []
     today = datetime.datetime.now(KST).date()
     for status in ("LIVE", "SCHEDULED", "DRAFT"):
         token = None
         while True:
             res = service.posts().list(
                 blogId=blog_id, status=status, view="ADMIN", maxResults=100,
-                pageToken=token, fields="nextPageToken,items(id,title,published,updated)",
+                pageToken=token, fields="nextPageToken,items(id,title,url,published,updated)",
             ).execute()
             for item in res.get("items", []):
-                titles.add(normalize_title(item.get("title", "")))
+                raw_title = (item.get("title") or "").strip()
+                titles.add(normalize_title(raw_title))
+                if status == "LIVE" and raw_title and item.get("url"):
+                    live_posts.append((raw_title, item["url"]))
                 stamp = item.get("published") or (item.get("updated") if status == "DRAFT" else None)
                 if not stamp or not item.get("id"):
                     raise ValueError("Blogger inventory missing post ID or date")
@@ -498,7 +501,28 @@ def get_existing_blogger_state(service, blog_id: str):
             token = res.get("nextPageToken")
             if not token:
                 break
-    return titles, len(today_ids), occupied_hours
+    return titles, len(today_ids), occupied_hours, live_posts
+
+
+def build_internal_links_html(live_posts: list[tuple[str, str]], current_title: str, count: int = 3) -> str:
+    """색인 회복 및 고립 페이지(Orphan) 해소용 관련 내부 링크 박스 자동 생성."""
+    norm_cur = normalize_title(current_title)
+    candidates = [(t, u) for t, u in live_posts if normalize_title(t) != norm_cur and ("/2026/12/" in u or "/2026/11/" in u)]
+    if len(candidates) < count:
+        candidates = [(t, u) for t, u in live_posts if normalize_title(t) != norm_cur]
+    if not candidates:
+        return ""
+    picked = random.sample(candidates, min(count, len(candidates)))
+    items_html = "".join(
+        f'<li style="margin:6px 0;"><a href="{html_lib.escape(u)}" style="color:#1d4ed8;text-decoration:none;font-weight:500;">{html_lib.escape(t)}</a></li>'
+        for t, u in picked
+    )
+    return (
+        '<div style="margin-top:24px;padding:16px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">'
+        '<p style="margin:0 0 10px 0;font-size:15px;font-weight:700;color:#0f172a;">함께 확인하면 좋은 여행 가이드</p>'
+        f'<ul style="margin:0;padding-left:18px;line-height:1.6;">{items_html}</ul>'
+        "</div>"
+    )
 
 
 def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str]):
@@ -783,12 +807,12 @@ def run():
         # REVIEW 모드 블로거는 안전 상한(일 최대 2편) 유지, config/blogs.json의 daily_limit 반영
         daily_count = max(0, int(blog.get("daily_limit", 1)))
         if blog["platform"] == "blogger" and blog.get("mode") == "REVIEW":
-            daily_count = min(daily_count, 2)
+            daily_count = min(daily_count, 1)
 
         if blog["platform"] == "blogger":
             if blogger_service is None:
                 blogger_service = get_blogger_service()
-            existing_titles, today_count, occupied_hours = get_existing_blogger_state(blogger_service, blog["blog_id"])
+            existing_titles, today_count, occupied_hours, live_posts = get_existing_blogger_state(blogger_service, blog["blog_id"])
             daily_count = max(0, daily_count - today_count)
             log(f"[Blogger] Today: {today_count} existing; {daily_count} remaining")
 
@@ -809,7 +833,8 @@ def run():
                 existing_titles.add(normalize_title(article["title"]))
                 body_html = markdown_to_styled_html(article["content_markdown"])
                 figure_html, _ = fetch_unsplash_image(img_query, article["title"])
-                combined_html = figure_html + body_html
+                internal_links_html = build_internal_links_html(live_posts, article["title"], count=3)
+                combined_html = figure_html + body_html + internal_links_html
 
                 qa = run_triple_qa(
                     article["title"],
