@@ -2,8 +2,11 @@ name: Gemini Blog Autopub v1.0
 
 on:
   schedule:
-    # 매일 오전 07:17 KST (UTC 전날 22:17) 자동 실행 -> GitHub 크론 지연 대비 후 Blogger 09:00/18:00 KST 정각 예약 게시 + 네이버 필수 1편 생성
-    - cron: "17 22 * * *"
+    # 오전 백업 크론 3개(KST 06:17, 07:43, 08:11) -> GitHub 크론 지연에도 09:00 KST 정각 예약 게시 보장
+    # (main.py가 당일 블로거 발행량과 당일 네이버 원고를 자동 체크하므로 중복 발행 0건)
+    - cron: "17 21 * * *"
+    - cron: "43 22 * * *"
+    - cron: "11 23 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +18,7 @@ env:
   BLOGGER_CREDENTIALS_JSON: ${{ secrets.BLOGGER_CREDENTIALS_JSON }}
   COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
   COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
-  # 네이버 애드포스트 심사 기간(12월)에는 false 유지, 승인 후 구매형 글에 쿠팡 카드 생성 시 "true"로 변경
+  # 네이버 애드포스트 승인 준비 기간에는 false 고정
   NAVER_ENABLE_COUPANG: "false"
   PYTHONUNBUFFERED: "1"
 
