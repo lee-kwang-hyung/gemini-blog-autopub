@@ -54,6 +54,45 @@ TOPICS = [
     ("해외여행 보조배터리 기내 반입 용량(Wh) 계산법과 항공사 승인 필요 기준", "보조배터리 기내 반입", "여행준비", "airplane cabin seat"),
     ("국제선 수하물 분실·파손 시 공항 도착장 신고 절차와 항공사 배상 한도", "수하물 분실 보상", "항공권", "airport luggage carousel"),
     ("일본 입국 심사 비짓재팬웹 등록 절차와 QR코드 오류 시 현장 대응 방법", "비짓재팬웹 등록", "해외여행", "japan airport terminal"),
+
+    # === [25~36순위: 12월 추가 고CPC 금융·보험·숙소·항공 머니 키워드] ===
+    ("해외여행자보험 카드사 무료 부가서비스 vs 유료 단독 가입 보장 한도 비교", "카드사 여행자보험 비교", "여행준비", "credit card passport"),
+    ("해외 ATM 현지 통화 인출 시 DCC 수수료와 인출 한도 초과 오류 대처법", "해외 ATM 출금 수수료", "해외여행", "atm cash travel"),
+    ("항공권 오픈조(다구간) 발권 시 편도 2장보다 저렴해지는 조건과 수수료 기준", "다구간 항공권 발권", "항공권", "airport departure board"),
+    ("인천공항 제1·2터미널 항공사 배정표와 터미널 오도착 시 무료 셔틀 이동 시간", "인천공항 터미널 이동", "공항규정", "airport shuttle bus"),
+    ("해외여행 중 신용카드 분실·도난 시 즉시 정지 절차와 부정사용 보상 신청 기준", "해외 카드 분실 대처", "해외여행", "wallet passport desk"),
+    ("일본 호텔 숙박세·온천 입욕세 현장 결제 금액과 체크인 전 확인 기준", "일본 호텔 숙박세", "해외여행", "japanese hotel room"),
+    ("유럽 기차패스(유레일) vs 구간권 사전 예매 가격 비교와 좌석 지정 수수료", "유레일패스 구간권 비교", "해외여행", "europe train platform"),
+    ("해외 렌터카 주유 방식(풀투풀) 정산 기준과 반납 시 추가 청구 막는 증빙법", "해외 렌터카 풀투풀", "해외여행", "gas station road trip"),
+    ("국제선 마일리지 항공권 유류할증료·세금 계산법과 성수기 공제 차감 비교", "마일리지 항공권 세금", "항공권", "airplane business seat"),
+    ("동남아 그랩(Grab) 카드 등록 오류 해결법과 현지 현금 결제 수수료 차이", "동남아 그랩 카드 등록", "해외여행", "southeast asia street"),
+    ("해외여행 면세품 택스리펀(Tax Refund) 공항 환급 절차와 카드 환급 누락 대응", "해외 택스리펀 환급", "해외여행", "airport tax refund"),
+    ("겨울 해외여행 항공편 기상 결항 시 여행자보험 항공기 지연 특약 청구 기준", "항공기 지연 보험 청구", "여행준비", "winter airport runway"),
+]
+
+# [네이버 전용 주제 풀 — 블로거(여행)와 100% 분리, 작성자 실무(OA/PC/네트워크/기관납품) + 두 아들 아빠 생활·금융]
+# 형식: (주제 설명, 핵심 키워드, 추천 카테고리, 파일명 슬러그, Unsplash 2~3단어 검색어)
+NAVER_TOPICS = [
+    ("사무실 복합기 스캔 투 폴더(SMB) 공유 폴더 전송 오류 점검 순서와 Windows 설정 기준", "복합기 스캔 공유폴더", "OA·사무기기 실무", "copier-smb-scan-fix", "office printer desk"),
+    ("Windows 11 네트워크 프린터 연결 오류(0x0000011b·0x00000709) 원인별 확인 순서", "네트워크 프린터 오류", "OA·사무기기 실무", "win11-printer-error", "computer office workspace"),
+    ("학교·관공서 복합기 렌탈·납품 견적서 검토 시 월 기본매수·초과단가 비교 기준", "복합기 렌탈 견적 비교", "OA·사무기기 실무", "copier-rental-quote", "modern office copier"),
+    ("사무실 프린터 인쇄 대기열 멈춤·스풀러(Spooler) 오류 3분 점검 순서", "프린터 스풀러 오류", "OA·사무기기 실무", "printer-spooler-fix", "office desk monitor"),
+    ("복합기 토너·드럼 교체 주기 계산법과 정품·재생 소모품 유지비 비교", "복합기 토너 유지비", "OA·사무기기 실무", "toner-drum-cost", "office stationery desk"),
+    ("기관·학교 용역·설치 납품 완료 후 검수조서·세금계산서 필수 서류 체크리스트", "기관 납품 검수 서류", "OA·사무기기 실무", "public-delivery-docs", "business document folder"),
+    ("Windows 공유 폴더 액세스 거부 오류 해결: 자격 증명·암호 보호 공유 확인 순서", "윈도우 공유폴더 오류", "PC·네트워크 팁", "windows-shared-folder", "laptop network cable"),
+    ("사무실 Wi-Fi는 되는데 유선 랜(이더넷)만 끊길 때 공유기·IP 충돌 확인 순서", "유선 랜 끊김 해결", "PC·네트워크 팁", "office-lan-fix", "network router cables"),
+    ("복합기 흑백·컬러 출력 단가 차이와 사무실 기본 설정으로 인쇄비 줄이는 방법", "사무실 인쇄비 절감", "OA·사무기기 실무", "office-print-savings", "office paperwork desk"),
+    ("노후 사무용 PC 업그레이드 판단 기준: SSD·RAM 증설 vs 신규 교체 비용 비교", "사무용 PC 업그레이드", "PC·네트워크 팁", "office-pc-upgrade", "desktop computer desk"),
+    ("겨울철 가정용 보일러 외출 모드 vs 2~3도 낮추기 난방비 차이 확인 기준", "보일러 난방비 절약", "생활·절약 정보", "boiler-heating-cost", "cozy warm livingroom"),
+    ("4인 가족 겨울 전기요금 누진제 구간 계산법과 전열기기 소비전력 비교표", "전기요금 누진제 계산", "생활·절약 정보", "electricity-tier-calc", "home electric meter"),
+    ("연말정산 신용카드·체크카드 25% 공제 문턱 계산법과 맞벌이 몰아주기 기준", "연말정산 카드 공제", "생활금융·절약", "yearend-card-deduction", "calculator tax form"),
+    ("초등·중등 자녀 교육비 연말정산 세액공제 항목과 학원비 공제 제외 기준 정리", "교육비 세액공제 기준", "생활금융·절약", "education-tax-credit", "student study desk"),
+    ("겨울철 자동차 타이어 공기압 경고등(TPMS) 점등 시 적정 공기압 확인 순서", "타이어 공기압 경고등", "자동차·생활관리", "car-tpms-winter", "car wheel winter"),
+    ("결로로 젖은 아파트 창틀 곰팡이 재발 막는 환기 시간과 실리콘 관리 순서", "아파트 창틀 결로", "생활·절약 정보", "window-condensation", "apartment window winter"),
+    ("자동차세 1월 연납 할인율과 위택스 신청 기간·카드 무이자 납부 확인 기준", "자동차세 연납 할인", "생활금융·절약", "car-tax-prepay", "car keys notebook"),
+    ("가정용 정수기·공기청정기 렌탈 vs 일시불 구매 3년 총비용 비교 기준", "렌탈 일시불 총비용", "생활금융·절약", "rental-vs-buy-cost", "modern kitchen home"),
+    ("수원·화성 주말 가족 나들이 실내 공간 선택 시 주차·예약·비용 확인 체크리스트", "주말 실내 나들이 체크", "생활·절약 정보", "weekend-indoor-check", "museum gallery interior"),
+    ("스마트폰 요금제 알뜰폰(MVNO) 이동 전 결합할인·위약금 손익분기점 계산법", "알뜰폰 결합할인 비교", "생활금융·절약", "mvno-plan-compare", "smartphone desk coffee"),
 ]
 
 # 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 09:00, 2편째 18:00, 3편째 12:00, 4편째 15:00)
@@ -197,7 +236,42 @@ def fetch_naver_coupang_html(topic_keyword: str, limit: int = 2) -> str:
         return ""
 
 
-def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> str:
+def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger", category: str = "") -> str:
+    if platform == "naver_draft":
+        return f"""당신은 네이버 블로그 실전 정보 글 작성자입니다.
+
+[작성자 프로필]
+- 두 아들을 키우는 45세 아빠이며 수원·화성 생활권에 익숙합니다.
+- (주)신중앙씨앤씨에서 사무기기(OA) 납품·설치·렌탈·A/S 관련 실무를 다루며, 복합기·프린터·Windows PC·공유 폴더·네트워크 연결 문제와 학교·관공서·기관 납품 견적·설치·용역 서류 맥락을 이해합니다.
+- 업무 글에는 현장에서 독자가 실제로 확인할 수 있는 증상, 확인 순서, 비용·시간 판단 기준을 담고, 생활 글에는 아이 둘을 키우는 부모가 시간과 비용을 따져 결정하는 관점을 자연스럽게 반영합니다.
+- 매 글마다 직장이나 가족을 억지로 소개하지 마세요.
+- 절대 제공되지 않은 방문 경험, 제품 구매, 고객 사례, 가족 일화를 지어내지 마세요.
+
+주제: {topic}
+핵심 키워드: {keyword}
+추천 카테고리: {category or "생활·실무 정보"}
+
+[1. 엄격한 출력 포맷 — 파싱용]
+- 설명, 인사말, 마크다운 코드펜스(```json) 없이 오직 유효한 JSON 객체 1개만 출력하세요.
+- JSON 키는 반드시 아래 4개로 고정합니다:
+  1) "title": 문자열 (과장·낚시 없이 핵심 키워드 "{keyword}"를 자연스럽게 1회 포함한 차분한 실용 제목)
+  2) "content_markdown": 문자열 (마크다운 본문)
+  3) "meta_description": 문자열 (110~150자 핵심 요약)
+  4) "tags": 문자열 배열 (띄어쓰기·특수문자·# 없는 깔끔한 네이버 발행창용 태그 정확히 7개)
+
+[2. 집필·검수 기준]
+- 차분한 문체로 쓰고 실용성은 냉정하게 판단하세요.
+- 확인되지 않은 검색량·성과 수치, 과장 제목, AI 상투어("~에 대해 알아보겠습니다", "알아보겠습니다", "결론적으로", "요약하자면", "지금까지", "살펴보았습니다")를 절대 쓰지 마세요.
+- 첫 문단에는 독자가 겪는 구체적 상황과 바로 확인할 행동을 담으세요.
+- 순수 텍스트 기준 공백 포함 1,700자 이상으로 작성하고, 스마트폰에서 읽기 쉽게 문단을 짧게 나누세요.
+- 반드시 포함할 구성:
+  1) 소제목(##, ###) 3~4개
+  2) 조건·비용·증상별 비교표(| 구분 | 확인 기준 | 판단·조치 |) 1개 이상
+  3) 실전 체크리스트 불릿(-) 4~5개
+  4) 자주 묻는 질문(FAQ) 2~3개
+- 애드포스트 승인 준비 기간이므로 제휴·광고 링크, 쿠팡 파트너스, 트립닷컴, 광고 문구, HTML 주석(<!-- -->)을 절대 포함하지 마세요.
+"""
+
     affiliate_rule = (
         "절대 쿠팡 파트너스, 트립닷컴, 광고 고지 문구, 외부 제휴 링크, HTML 주석(<!-- -->)을 포함하지 마세요."
         if mode != "APPROVED"
@@ -206,14 +280,9 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: st
             "단, 과도한 광고 문구 도배는 금지합니다."
         )
     )
-    platform_hint = (
-        "네이버 블로그 독자용으로 구어체와 실전 경험형 사례를 자연스럽게 섞어 블로거 원고와 문장이 겹치지 않게 작성하세요."
-        if platform == "naver_draft"
-        else "구글 검색(SEO)과 애드센스 심사를 통과하는 객관적이고 정보 밀도 높은 실용 가이드 어조로 작성하세요."
-    )
     return f"""당신은 수익형 실용 여행 정보 블로그 '떠나볼 가이드'의 시니어 SEO 에디터입니다.
 목표는 검색 유입 클릭률(CTR), 체류시간, 고단가 광고 문맥 일치도를 극대화하는 실전 가이드를 작성하는 것입니다.
-{platform_hint}
+구글 검색(SEO)과 애드센스 심사를 통과하는 객관적이고 정보 밀도 높은 실용 가이드 어조로 작성하세요.
 
 주제: {topic}
 핵심 키워드: {keyword}
@@ -364,12 +433,12 @@ def fetch_unsplash_image(query: str, alt_text: str) -> tuple[str, str]:
         return "", ""
 
 
-def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger") -> dict:
+def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger", category: str = "") -> dict:
     client = genai.Client(
         api_key=os.environ["GEMINI_API_KEY"],
         http_options=genai_types.HttpOptions(timeout=API_TIMEOUT_MS),
     )
-    prompt = build_prompt(topic, keyword, mode, trip_id, platform=platform)
+    prompt = build_prompt(topic, keyword, mode, trip_id, platform=platform, category=category)
     last_err = None
 
     for model_name in MODEL_CANDIDATES:
@@ -527,6 +596,27 @@ def publish_blogger(
     log(f"[Blogger] SCHEDULED verified | id={post_id} | time={scheduled_iso}")
 
 
+def has_today_naver_draft(output_dir: str) -> str:
+    """당일 완성된 네이버 원고(naver-*-YYYYMMDD.html 또는 naver_post_YYYYMMDD_*.html)가 이미 있으면 경로 반환."""
+    if not os.path.isdir(output_dir):
+        return ""
+    today = datetime.datetime.now(KST).strftime("%Y%m%d")
+    for name in sorted(os.listdir(output_dir)):
+        if name.endswith(f"-{today}.html") or name.startswith(f"naver_post_{today}_"):
+            return os.path.join(output_dir, name)
+    return ""
+
+
+def pick_unused_naver_topic(output_dir: str):
+    """outputs/naver/ 파일명 슬러그를 확인해 아직 생성하지 않은 네이버 전용 주제를 우선 선택."""
+    existing_names = os.listdir(output_dir) if os.path.isdir(output_dir) else []
+    for item in NAVER_TOPICS:
+        slug = item[3]
+        if not any(slug in fname for fname in existing_names):
+            return item
+    return random.choice(NAVER_TOPICS)
+
+
 def save_naver_draft(
     output_dir: str,
     article: dict,
@@ -534,125 +624,135 @@ def save_naver_draft(
     figure_html: str,
     img_url: str = "",
     keyword: str = "",
+    category: str = "생활·실무 정보",
+    slug: str = "post",
     coupang_html: str = "",
 ):
-    """네이버 블로그 저품질 리스크 0% — 10초 원클릭 복붙 + 대표사진 저장 + 발행창 태그 + 선택적 최하단 쿠팡 카드."""
+    """네이버 블로그 납품 규격: UTF-8 단일 HTML (naver-주제-YYYYMMDD.html), 7버튼 상단 툴바,
+    게시용 본문만 분리(#naver-body), 클립보드 차단 시 영역 자동 선택 폴백, 추천 카테고리 및 7개 쉼표 태그.
+    """
     os.makedirs(output_dir, exist_ok=True)
-    ts = datetime.datetime.now(KST).strftime("%Y%m%d_%H%M%S")
-    path = os.path.join(output_dir, f"naver_post_{ts}.html")
+    today = datetime.datetime.now(KST).strftime("%Y%m%d")
+    safe_slug = re.sub(r"[^a-zA-Z0-9가-힣_-]", "-", slug).strip("-") or "post"
+    path = os.path.join(output_dir, f"naver-{safe_slug}-{today}.html")
+
     safe_title = html_lib.escape(article["title"])
     safe_meta = html_lib.escape(article.get("meta_description", ""))
+    safe_category = html_lib.escape(category or "생활·실무 정보")
 
-    clean_tags = clean_naver_tags(article.get("tags", []), fallback_keyword=keyword)
+    clean_tags = clean_naver_tags(article.get("tags", []), fallback_keyword=keyword)[:7]
     comma_tags = ",".join(clean_tags)
-    hash_tags = " ".join(f"#{t}" for t in clean_tags)
     safe_comma_tags = html_lib.escape(comma_tags)
-    safe_hash_tags = html_lib.escape(hash_tags)
     safe_img_url = html_lib.escape(img_url)
-    download_btn = (
-        f'<button class="btn-img" onclick="downloadCoverImage(\'{safe_img_url}\', \'naver_cover_{ts}.jpg\')">'
-        "4. 대표사진 저장</button>"
+    open_img_btn = (
+        f'<a class="btn-img" href="{safe_img_url}" target="_blank" rel="noopener noreferrer">대표 사진 원본 열기</a>'
         if img_url
-        else ""
+        else '<button class="btn-img" onclick="showToast(\'대표 사진 URL이 없습니다.\')">대표 사진 원본 열기</button>'
     )
-    coupang_btn = (
-        '<button class="btn-coupang" onclick="copyRichNode(\'naver-coupang\', \'쿠팡 카드(하단용)\')">'
-        "4-1. 쿠팡 카드 복사</button>"
-        if coupang_html
-        else ""
-    )
-    coupang_section = f'<div id="naver-coupang">{coupang_html}</div>' if coupang_html else ""
+    coupang_section = f'<div id="naver-coupang" style="margin-top:20px;">{coupang_html}</div>' if coupang_html else ""
 
     page_html = f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[네이버 10초 발행] {safe_title}</title>
+<title>[네이버 납품] {safe_title}</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }}
   .toolbar {{ position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
-  .toolbar button, .toolbar a {{ border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }}
+  .toolbar button, .toolbar a, .toolbar label {{ border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }}
   .btn-title {{ background: #2563eb; color: #fff; }}
-  .btn-body {{ background: #03c75a; color: #fff; }}
+  .btn-rich {{ background: #03c75a; color: #fff; }}
+  .btn-plain {{ background: #059669; color: #fff; }}
   .btn-tags {{ background: #7c3aed; color: #fff; }}
   .btn-img {{ background: #0891b2; color: #fff; }}
-  .btn-coupang {{ background: #dc2626; color: #fff; }}
+  .btn-upload {{ background: #4b5563; color: #fff; }}
   .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
-  #toast {{ font-size: 13px; color: #a7f3d0; margin-left: 8px; }}
-  .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.75; }}
-  .meta-box {{ background: #f8fafc; border-left: 4px solid #03c75a; padding: 10px 14px; margin-bottom: 20px; font-size: 14px; color: #475569; }}
-  .tags-panel {{ margin-top: 24px; padding: 14px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; font-size: 14px; }}
-  .tags-panel code {{ display: block; margin-top: 6px; padding: 8px; background: #fff; border-radius: 6px; color: #5b21b6; font-weight: 600; word-break: break-all; }}
+  #toast {{ font-size: 13px; color: #a7f3d0; width: 100%; margin-top: 4px; }}
+  .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.8; }}
+  .guide-panel {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }}
+  .guide-panel div {{ margin-bottom: 6px; }}
+  .guide-panel code {{ background: #fff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 4px; color: #5b21b6; font-weight: 600; }}
+  .title-preview {{ font-size: 24px; font-weight: 700; margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }}
+  #naver-body img {{ max-width: 100%; height: auto; border-radius: 8px; }}
 </style>
 </head>
 <body>
 <div class="toolbar">
-  <button class="btn-title" onclick="copyText('naver-title', '제목')">1. 제목 복사</button>
-  <button class="btn-body" onclick="copyRichNode('naver-body', '본문(클린)')">2. 본문(사진·표) 복사</button>
-  <button class="btn-tags" onclick="copyText('naver-tags-comma', '발행창 태그')">3. 태그 복사(발행창용)</button>
-  {download_btn}
-  {coupang_btn}
-  <span id="toast"></span>
-  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">5. 네이버 글쓰기 열기 ↗</a>
+  <button class="btn-title" onclick="copyPlainById('naver-title', '제목')">제목 복사</button>
+  <button class="btn-rich" onclick="copyRichById('naver-body', '본문(사진·표)')">본문(사진·표) 복사</button>
+  <button class="btn-plain" onclick="copyPlainById('naver-body', '본문 텍스트')">본문 텍스트 복사</button>
+  <button class="btn-tags" onclick="copyPlainById('naver-tags-comma', '발행창용 태그')">발행창용 태그 복사</button>
+  {open_img_btn}
+  <label class="btn-upload">사진 불러오기<input type="file" accept="image/*" style="display:none" onchange="loadLocalPhoto(event)"></label>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 글쓰기 열기 ↗</a>
+  <div id="toast"></div>
 </div>
 <div class="wrap">
-  <h1 id="naver-title">{safe_title}</h1>
-  <div class="meta-box"><strong>검색 요약:</strong> {safe_meta}</div>
+  <div class="guide-panel">
+    <div><strong>추천 카테고리:</strong> {safe_category}</div>
+    <div><strong>검색 요약:</strong> {safe_meta}</div>
+    <div><strong>발행창용 태그 7개(# 없이 쉼표 구분):</strong> <code id="naver-tags-comma">{safe_comma_tags}</code></div>
+  </div>
+  <h1 class="title-preview" id="naver-title">{safe_title}</h1>
+  <!-- 복사용 본문 영역: 게시할 본문과 사진만 포함(제목·버튼·카테고리 안내 제외) -->
   <div id="naver-body">
-    {figure_html}{body_html}
-    <p style="margin-top:20px;color:#03c75a;font-weight:600;">{safe_hash_tags}</p>
+    <div id="naver-cover-slot">{figure_html}</div>
+    {body_html}
   </div>
   {coupang_section}
-  <div class="tags-panel">
-    <strong>네이버 [발행] 팝업 태그 칸 붙여넣기용 (복사 후 Ctrl+V → Enter):</strong>
-    <code id="naver-tags-comma">{safe_comma_tags}</code>
-  </div>
 </div>
 <script>
 function showToast(msg) {{
   var el = document.getElementById('toast');
   el.textContent = msg;
-  setTimeout(function() {{ el.textContent = ''; }}, 3000);
+  setTimeout(function() {{ if (el.textContent === msg) el.textContent = ''; }}, 3500);
 }}
-function copyText(id, label) {{
-  var text = document.getElementById(id).innerText.trim();
-  navigator.clipboard.writeText(text).then(function() {{
-    showToast(label + ' 복사 완료! 네이버에 Ctrl+V 후 Enter 누르세요.');
-  }});
-}}
-function copyRichNode(id, label) {{
-  var node = document.getElementById(id);
+function selectNode(node) {{
   var range = document.createRange();
   range.selectNodeContents(node);
   var sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(range);
-  try {{
-    document.execCommand('copy');
-    showToast(label + ' 복사 완료! 네이버 에디터에 Ctrl+V 하세요.');
-  }} catch (e) {{
-    navigator.clipboard.writeText(node.innerText);
-    showToast('텍스트 복사 완료.');
-  }}
-  sel.removeAllRanges();
 }}
-function downloadCoverImage(url, filename) {{
-  fetch(url)
-    .then(function(r) {{ return r.blob(); }})
-    .then(function(blob) {{
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast('대표사진 저장 완료! 네이버 에디터에 끌어다 놓으세요.');
-    }})
-    .catch(function() {{
-      window.open(url, '_blank');
-      showToast('새 탭에서 열렸습니다. 우클릭 후 다른 이름으로 저장하세요.');
+function copyPlainById(id, label) {{
+  var node = document.getElementById(id);
+  var text = node.innerText.trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {{
+    navigator.clipboard.writeText(text).then(function() {{
+      showToast(label + ' 복사 완료! 네이버 에디터에 붙여넣기(Ctrl+V)하세요.');
+    }}).catch(function() {{
+      selectNode(node);
+      showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
     }});
+  }} else {{
+    selectNode(node);
+    showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+  }}
+}}
+function copyRichById(id, label) {{
+  var node = document.getElementById(id);
+  selectNode(node);
+  try {{
+    var ok = document.execCommand('copy');
+    if (ok) {{
+      window.getSelection().removeAllRanges();
+      showToast(label + ' 복사 완료! 사진이 안 따라오면 [대표 사진 원본 열기] 또는 [사진 불러오기]로 첨부하세요.');
+      return;
+    }}
+  }} catch (e) {{}}
+  showToast('자동 복사가 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+}}
+function loadLocalPhoto(evt) {{
+  var file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {{
+    var slot = document.getElementById('naver-cover-slot');
+    slot.innerHTML = '<figure style="margin:0 0 20px 0;"><img src="' + e.target.result + '" alt="대표 사진" style="width:100%;height:auto;border-radius:8px;display:block;"></figure>';
+    showToast('로컬 대표 사진을 본문 상단에 불러왔습니다.');
+  }};
+  reader.readAsDataURL(file);
 }}
 </script>
 </body>
@@ -661,8 +761,8 @@ function downloadCoverImage(url, filename) {{
     with open(path, "w", encoding="utf-8") as f:
         f.write(page_html)
     log(
-        f"[Naver] 10초 원클릭 HTML 저장 완료: {path} "
-        f"(태그 {len(clean_tags)}개, 대표사진={'Y' if img_url else 'N'}, 쿠팡카드={'Y' if coupang_html else 'N'})"
+        f"[Naver] 7버튼 납품 HTML 저장 완료: {path} "
+        f"(카테고리={category}, 태그 {len(clean_tags)}개={comma_tags}, 대표사진={'Y' if img_url else 'N'})"
     )
 
 
@@ -741,37 +841,38 @@ def run():
                 )
 
         elif blog["platform"] == "naver_draft":
-            # 네이버 1편 필수 (daily_limit >= 1 보장)
-            naver_count = max(1, daily_count)
-            for idx in range(naver_count):
-                picked = pick_priority_unused_topic(set(), used_keywords_in_run)
-                if picked is None:
-                    picked = random.choice(TOPICS)
-                topic, keyword, label, img_query = picked
-                used_keywords_in_run.add(keyword)
+            output_dir = blog.get("output_dir", "outputs/naver")
+            existing_today = has_today_naver_draft(output_dir)
+            if existing_today:
+                log(f"[Naver] 당일 완성 원고 재사용(중복 생성 생략): {existing_today}")
+                continue
 
-                log(f"[TOPIC {idx + 1}/{naver_count}] {blog['name']} -> {topic} (키워드: {keyword})")
-                article = generate_article_json(topic, keyword, "REVIEW", trip_id, platform="naver_draft")
-                body_html = markdown_to_styled_html(article["content_markdown"])
-                figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
-                qa = run_triple_qa(
-                    article["title"],
-                    body_html,
-                    "REVIEW",
-                    min_chars=blog.get("min_chars", 1200),
-                    keyword=keyword,
-                )
-                coupang_html = fetch_naver_coupang_html(keyword, limit=2)
-                save_naver_draft(
-                    blog.get("output_dir", "outputs/naver"),
-                    article,
-                    qa["html"],
-                    figure_html,
-                    img_url=img_url,
-                    keyword=keyword,
-                    coupang_html=coupang_html,
-                )
-                time.sleep(2)
+            topic, keyword, category, slug, img_query = pick_unused_naver_topic(output_dir)
+            log(f"[TOPIC 1/1] {blog['name']} -> {topic} (키워드: {keyword}, 카테고리: {category})")
+            article = generate_article_json(
+                topic, keyword, "REVIEW", trip_id, platform="naver_draft", category=category
+            )
+            body_html = markdown_to_styled_html(article["content_markdown"])
+            figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
+            qa = run_triple_qa(
+                article["title"],
+                body_html,
+                "REVIEW",
+                min_chars=max(1700, int(blog.get("min_chars", 1700))),
+                keyword=keyword,
+            )
+            coupang_html = fetch_naver_coupang_html(keyword, limit=2)
+            save_naver_draft(
+                output_dir,
+                article,
+                qa["html"],
+                figure_html,
+                img_url=img_url,
+                keyword=keyword,
+                category=category,
+                slug=slug,
+                coupang_html=coupang_html,
+            )
 
     log("[DONE] 매일 09:00 KST 파이프라인 정상 종료")
 
