@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[네이버 납품] 복합기 스캔 공유폴더 전송 오류 발생 시 Windows 설정 및 네트워크 점검 순서</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }
+  .toolbar { position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar button, .toolbar a, .toolbar label { border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn-title { background: #2563eb; color: #fff; }
+  .btn-rich { background: #03c75a; color: #fff; }
+  .btn-plain { background: #059669; color: #fff; }
+  .btn-tags { background: #7c3aed; color: #fff; }
+  .btn-img { background: #0891b2; color: #fff; }
+  .btn-upload { background: #4b5563; color: #fff; }
+  .btn-naver { background: #f59e0b; color: #111; margin-left: auto; }
+  #toast { font-size: 13px; color: #a7f3d0; width: 100%; margin-top: 4px; }
+  .wrap { max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.8; }
+  .guide-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }
+  .guide-panel div { margin-bottom: 6px; }
+  .guide-panel code { background: #fff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 4px; color: #5b21b6; font-weight: 600; }
+  .title-preview { font-size: 24px; font-weight: 700; margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+  #naver-body img { max-width: 100%; height: auto; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-title" onclick="copyPlainById('naver-title', '제목')">제목 복사</button>
+  <button class="btn-rich" onclick="copyRichById('naver-body', '본문(사진·표)')">본문(사진·표) 복사</button>
+  <button class="btn-plain" onclick="copyPlainById('naver-body', '본문 텍스트')">본문 텍스트 복사</button>
+  <button class="btn-tags" onclick="copyPlainById('naver-tags-comma', '발행창용 태그')">발행창용 태그 복사</button>
+  <a class="btn-img" href="https://images.unsplash.com/photo-1524783091248-e1ea991d104f?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8MjB8fG9mZmljZSUyMHByaW50ZXIlMjBkZXNrfGVufDF8MHx8fDE3OTY2MDE5ODZ8MA&amp;ixlib=rb-4.1.0&amp;w=1600&amp;h=900&amp;fit=crop&amp;q=90&amp;auto=format" target="_blank" rel="noopener noreferrer">대표 사진 원본 열기</a>
+  <label class="btn-upload">사진 불러오기<input type="file" accept="image/*" style="display:none" onchange="loadLocalPhoto(event)"></label>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 글쓰기 열기 ↗</a>
+  <div id="toast"></div>
+</div>
+<div class="wrap">
+  <div class="guide-panel">
+    <div><strong>추천 카테고리:</strong> OA·사무기기 실무</div>
+    <div><strong>검색 요약:</strong> 사무실 복합기 스캔 투 폴더(SMB) 전송 오류 발생 시 해결 방법입니다. Windows 개인 네트워크 프로필 변경, 공유 및 보안 권한 설정, IP 주소 고정, 방화벽 445 포트 점검 등 현장에서 필요한 SMB 스캔 설정 순서를 상세히 설명합니다.</div>
+    <div><strong>발행창용 태그 7개(# 없이 쉼표 구분):</strong> <code id="naver-tags-comma">복합기스캔공유폴더,복합기스캔,공유폴더설정,SMB스캔오류,사무기기점검,프린터스캔,네트워크공유</code></div>
+  </div>
+  <h1 class="title-preview" id="naver-title">복합기 스캔 공유폴더 전송 오류 발생 시 Windows 설정 및 네트워크 점검 순서</h1>
+  <!-- 복사용 본문 영역: 게시할 본문과 사진만 포함(제목·버튼·카테고리 안내 제외) -->
+  <div id="naver-body">
+    <div id="naver-cover-slot"><figure style="margin:0 0 20px 0;"><img src="https://images.unsplash.com/photo-1524783091248-e1ea991d104f?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8MjB8fG9mZmljZSUyMHByaW50ZXIlMjBkZXNrfGVufDF8MHx8fDE3OTY2MDE5ODZ8MA&ixlib=rb-4.1.0&w=1600&h=900&fit=crop&q=90&auto=format" alt="복합기 스캔 공유폴더 전송 오류 발생 시 Windows 설정 및 네트워크 점검 순서" loading="lazy" style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;"><figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">사진: <a href="https://unsplash.com/@heyquilia?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Quilia</a> / <a href="https://unsplash.com?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Unsplash</a></figcaption></figure>
+</div>
+    <p>PC를 포맷했거나 Windows 대규모 업데이트를 진행한 직후, 멀쩡히 작동하던 스캔 전송이 중단되어 문의가 들어오는 경우가 많습니다. 복합기 조작부 액정 화면에 '전송 오류', '서버 연결 실패', '지정한 경로를 찾을 수 없습니다'라는 안내 메시지가 나타난다면 십중팔구 네트워크 환경의 변화나 Windows 보안 프로필 변경이 원인입니다.</p>
+<p>업무 차질을 줄이기 위해서는 무작정 기기를 재부팅하기보다 스캔 데이터가 도달해야 하는 PC의 IP 주소 상태, 네트워크 프로필 구획, 공유 폴더 권한을 차례대로 확인해야 합니다. 현장에서 즉시 적용할 수 있는 단계별 점검 순서를 공유합니다.</p>
+<h2>Windows 업데이트 후 스캔 전송이 중단되는 주요 원인</h2>
+<p>Windows 10 또는 Windows 11 환경에서는 주기적인 시스템 보안 업데이트 후 네트워크 연결 프로필이 초기화되는 현상이 일어납니다. 기존에 '개인 네트워크'로 설정되어 있던 항목이 '공용 네트워크'로 재설정되면, 외부 디바이스인 복합기가 PC 내부로 접근하는 통로가 자동으로 차단됩니다.</p>
+<p>또한, 구형 복합기 모델을 사용하는 사업장의 경우 Windows에서 보안 취약점을 이유로 레거시 통신 규격인 SMB v1 프로토콜을 자동으로 비활성화하면서 연결이 끊어지기도 합니다. 이 외에도 PC 사용자 계정 암호가 없거나, 공유기 재부팅 과정에서 PC의 유선 IP 주소가 변동된 경우에도 전송 실패가 일어납니다.</p>
+<h2>복합기 스캔 공유폴더 연결을 위한 필수 Windows 설정 점검</h2>
+<p>스캔 데이터를 정상 수신하려면 Windows 내 네트워크 환경과 폴더 속성을 직접 점검해야 합니다. 설정 변경은 명령 프롬프트(cmd)와 제어판을 활용해 진행합니다.</p>
+<h3>1. 네트워크 프로필 및 고급 공유 설정 확인</h3>
+<p>'네트워크 및 인터넷 설정'에 진입하여 현재 유선 또는 무선 연결 상태가 '개인 네트워크'로 설정되어 있는지 확인합니다. 공용 네트워크로 설정된 경우 방화벽이 외부 SMB 연결을 차단합니다. 이후 '고급 공유 설정'으로 이동하여 아래 두 항목을 활성화합니다.<br />
+- 네트워크 검색 켜기<br />
+- 파일 및 프린터 공유 켜기</p>
+<h3>2. 폴더 속성 내 공유 및 보안 권한 부여</h3>
+<p>스캔 저장용 폴더(예: C:\Scan)를 생성한 뒤 해당 폴더의 마우스 우클릭 속성 창을 열어 권한을 부여해야 합니다.<br />
+- [공유] 탭 -&gt; [고급 공유] -&gt; '이 폴더를 공유' 체크 -&gt; [권한] 클릭 -&gt; Everyone 계정 추가 후 '모든 권한' 또는 '읽기/쓰기' 허용<br />
+- [보안] 탭 -&gt; [편집] 클릭 -&gt; Everyone 계정 추가 후 '모든 권한' 또는 '수정', '쓰기' 권한 허용</p>
+<p>공유 탭뿐만 아니라 보안 탭에서도 권한이 완전히 열려 있어야 복합기에서 생성한 이미지 파일이 덮어써지거나 저장될 수 있습니다.</p>
+<h3>3. 암호 보호 공유 및 사용자 계정 점검</h3>
+<p>Windows 기본 정책상 로컬 계정에 암호가 설정되어 있지 않으면 네트워크를 통한 폴더 접근이 거부됩니다. PC 로그인 암호를 생성하거나, 제어판 고급 공유 설정 하단의 '암호 보호 공유' 항목을 '암호 보호 공유 끄기'로 변경해야 정상 작동합니다.</p>
+<h2>스캔 전송 오류 증상별 원인과 현장 조치 기준</h2>
+<p>현장에서 발생하는 주요 오류 증상에 따라 차례대로 확인할 기준과 조치 방안을 정리한 표입니다.</p>
+<table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;">
+<thead>
+<tr>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">구분</th>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">확인 기준</th>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">판단·조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">네트워크 프로필</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">설정 내 유선 랜 연결 속성이 '공용'으로 표기됨</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">'개인 네트워크'로 변경 후 고급 공유 설정에서 파일 공유 활성화</td>
+</tr>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">IP 주소 변동</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">명령 프롬프트(cmd)에서 <code>ipconfig</code> 입력 후 확인한 IP와 복합기 주소록 IP 불일치</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">복합기 웹 관리자 페이지(CWIS 등) 접속 후 변동된 PC IP로 주소록 수정 또는 PC 고정 IP 할당</td>
+</tr>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">SMB 프로토콜 미지원</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">구형 복합기 사용 중 Windows 업데이트 후 전송 중단</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">'Windows 기능 켜기/끄기' 메뉴에서 'SMB 1.0/CIFS 파일 공유 지원' 항목 체크 후 재부팅</td>
+</tr>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">보안 프로그램 간섭</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">Windows Defender 외 사설 백신(V3, 알약 등) 작동 중</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">방화벽 설정에서 인바운드 포트 445(SMB) 예외 등록 또는 백신 방화벽 일시 중지 후 테스트</td>
+</tr>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">폴더 경로 인식 실패</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">공유 폴더 이름에 한글, 특수문자 또는 공백 포함</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">C 드라이브 직하단에 <code>C:\Scan</code> 형태의 영문 단일 폴더 생성 후 경로 재지정</td>
+</tr>
+</tbody>
+</table>
+<h2>복합기 SMB 스캔 설정 시 현장 체크리스트</h2>
+<p>복합기 스캔 장애 처리 요청을 받았을 때 현장에서 가장 먼저 체크하는 항목들입니다. 차례대로 검토하면 원인을 빠르게 파악할 수 있습니다.</p>
+<ul>
+<li>PC의 IP 주소가 공유기 재부팅 시마다 변경되지 않도록 고정 IP로 지정했는지 확인</li>
+<li>스캔 폴더 경로가 <code>\\IP주소\폴더명</code> 구조로 복합기 주소록에 정확히 등록되어 있는지 확인</li>
+<li>공유 폴더의 [공유] 탭 권한과 [보안] 탭 권한에 읽기 및 쓰기 스토리지 접근 허용이 모두 설정되었는지 확인</li>
+<li>Windows Defender 방화벽에서 포트 445(SMB 통신용)가 블록 처리되지 않았는지 확인</li>
+<li>복합기 웹 설정 페이지에 입력된 PC 접속 계정 아이디와 패스워드가 현재 PC의 실제 계정 정보와 일치하는지 확인</li>
+</ul>
+<h2>자주 묻는 질문 (FAQ)</h2>
+<p><strong>Q1. Windows 업데이트 이후 갑자기 특정 PC 한 대만 스캔이 안 됩니다.</strong></p>
+<p>A1. 해당 PC의 네트워크 프로필이 업데이트 과정에서 '공용 네트워크'로 강제 변경되었을 가능성이 가장 높습니다. 네트워크 설정에서 '개인'으로 전환한 뒤, PC IP 주소가 기존과 동일하게 유지되어 있는지 <code>ipconfig</code> 명령어로 확인해 보시기 바랍니다.</p>
+<p><strong>Q2. PC 계정에 비밀번호를 설정하지 않고 사용할 수는 없나요?</strong></p>
+<p>A2. 비밀번호 없이 사용할 경우 보안 정책에 의해 외부 기기의 공유 폴더 접근이 차단될 수 있습니다. 제어판의 고급 공유 설정에서 '암호 보호 공유 끄기'를 적용하면 가능하지만, 보안 강화를 위해서는 스캔 전용 서브 계정을 생성하거나 PC 로그인 암호를 설정한 후 복합기 주소록에 해당 암호를 입력하는 방식을 권장합니다.</p>
+<p><strong>Q3. 스캔 폴더 경로를 설정할 때 서버 이름과 IP 주소 중 어떤 것을 쓰는 것이 안정적인가요?</strong></p>
+<p>A3. 소규모 사무실 환경에서는 PC 이름(호스트명)보다 고정 할당된 IP 주소를 직접 입력하는 방식이 훨씬 안정적입니다. 네임 서버(DNS)가 불안정할 경우 PC 이름을 통한 경로 찾기에서 전송 지연이나 실패가 발생할 수 있기 때문입니다.</p>
+  </div>
+  
+</div>
+<script>
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(function() { if (el.textContent === msg) el.textContent = ''; }, 3500);
+}
+function selectNode(node) {
+  var range = document.createRange();
+  range.selectNodeContents(node);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+function copyPlainById(id, label) {
+  var node = document.getElementById(id);
+  var text = node.innerText.trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast(label + ' 복사 완료! 네이버 에디터에 붙여넣기(Ctrl+V)하세요.');
+    }).catch(function() {
+      selectNode(node);
+      showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+    });
+  } else {
+    selectNode(node);
+    showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+  }
+}
+function copyRichById(id, label) {
+  var node = document.getElementById(id);
+  selectNode(node);
+  try {
+    var ok = document.execCommand('copy');
+    if (ok) {
+      window.getSelection().removeAllRanges();
+      showToast(label + ' 복사 완료! 사진이 안 따라오면 [대표 사진 원본 열기] 또는 [사진 불러오기]로 첨부하세요.');
+      return;
+    }
+  } catch (e) {}
+  showToast('자동 복사가 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+}
+function loadLocalPhoto(evt) {
+  var file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var slot = document.getElementById('naver-cover-slot');
+    slot.innerHTML = '<figure style="margin:0 0 20px 0;"><img src="' + e.target.result + '" alt="대표 사진" style="width:100%;height:auto;border-radius:8px;display:block;"></figure>';
+    showToast('로컬 대표 사진을 본문 상단에 불러왔습니다.');
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
