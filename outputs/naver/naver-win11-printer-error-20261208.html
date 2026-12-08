@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[네이버 납품] Windows 11 네트워크 프린터 오류 0x0000011b 0x00000709 원인과 해결 순서</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }
+  .toolbar { position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar button, .toolbar a, .toolbar label { border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn-title { background: #2563eb; color: #fff; }
+  .btn-rich { background: #03c75a; color: #fff; }
+  .btn-plain { background: #059669; color: #fff; }
+  .btn-tags { background: #7c3aed; color: #fff; }
+  .btn-img { background: #0891b2; color: #fff; }
+  .btn-upload { background: #4b5563; color: #fff; }
+  .btn-naver { background: #f59e0b; color: #111; margin-left: auto; }
+  #toast { font-size: 13px; color: #a7f3d0; width: 100%; margin-top: 4px; }
+  .wrap { max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.8; }
+  .guide-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }
+  .guide-panel div { margin-bottom: 6px; }
+  .guide-panel code { background: #fff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 4px; color: #5b21b6; font-weight: 600; }
+  .title-preview { font-size: 24px; font-weight: 700; margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+  #naver-body img { max-width: 100%; height: auto; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-title" onclick="copyPlainById('naver-title', '제목')">제목 복사</button>
+  <button class="btn-rich" onclick="copyRichById('naver-body', '본문(사진·표)')">본문(사진·표) 복사</button>
+  <button class="btn-plain" onclick="copyPlainById('naver-body', '본문 텍스트')">본문 텍스트 복사</button>
+  <button class="btn-tags" onclick="copyPlainById('naver-tags-comma', '발행창용 태그')">발행창용 태그 복사</button>
+  <a class="btn-img" href="https://images.unsplash.com/photo-1542315192-1f61a1792f33?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8Mnx8Y29tcHV0ZXIlMjBvZmZpY2UlMjB3b3Jrc3BhY2V8ZW58MXwwfHx8MTc5NjcxODMyNHww&amp;ixlib=rb-4.1.0&amp;w=1600&amp;h=900&amp;fit=crop&amp;q=90&amp;auto=format" target="_blank" rel="noopener noreferrer">대표 사진 원본 열기</a>
+  <label class="btn-upload">사진 불러오기<input type="file" accept="image/*" style="display:none" onchange="loadLocalPhoto(event)"></label>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 글쓰기 열기 ↗</a>
+  <div id="toast"></div>
+</div>
+<div class="wrap">
+  <div class="guide-panel">
+    <div><strong>추천 카테고리:</strong> OA·사무기기 실무</div>
+    <div><strong>검색 요약:</strong> Windows 11 환경에서 자주 발생하는 네트워크 프린터 오류 0x0000011b, 0x00000709 원인과 확인 순서, 실전 조치 방법을 정리했습니다.</div>
+    <div><strong>발행창용 태그 7개(# 없이 쉼표 구분):</strong> <code id="naver-tags-comma">네트워크프린터오류,0x0000011b,0x00000709,윈도우11프린터공유,사무기기실무,프린터오류해결,OA기기관리</code></div>
+  </div>
+  <h1 class="title-preview" id="naver-title">Windows 11 네트워크 프린터 오류 0x0000011b 0x00000709 원인과 해결 순서</h1>
+  <!-- 복사용 본문 영역: 게시할 본문과 사진만 포함(제목·버튼·카테고리 안내 제외) -->
+  <div id="naver-body">
+    <div id="naver-cover-slot"><figure style="margin:0 0 20px 0;"><img src="https://images.unsplash.com/photo-1542315192-1f61a1792f33?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8Mnx8Y29tcHV0ZXIlMjBvZmZpY2UlMjB3b3Jrc3BhY2V8ZW58MXwwfHx8MTc5NjcxODMyNHww&ixlib=rb-4.1.0&w=1600&h=900&fit=crop&q=90&auto=format" alt="Windows 11 네트워크 프린터 오류 0x0000011b 0x00000709 원인과 해결 순서" loading="lazy" style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;"><figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">사진: <a href="https://unsplash.com/@jannisbrandt?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Jannis Brandt</a> / <a href="https://unsplash.com?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Unsplash</a></figcaption></figure>
+</div>
+    <p>사무실이나 행정 기관에서 공유 프린터를 갑자기 찾지 못하거나 인쇄 명령이 멈추는 증상은 업무 흐름을 끊는 주원인입니다. 특히 Windows 11 업데이트 이후 잘 쓰던 네트워크 프린터 오류가 발생하며 0x0000011b나 0x00000709 코드가 뜨는 경우가 많습니다. 현장에서 점검을 해보면 드라이버 버전 불일치나 보안 업데이트 패치 충돌이 원인인 경우가 대부분이므로, 무작정 재부팅을 하기 전에 순서대로 점검을 진행해야 합니다.</p>
+<h2>1. 에러 코드별 주요 원인과 증상 파악</h2>
+<p>네트워크 프린터 오류는 발생한 코드에 따라 원인이 명확하게 나뉩니다. 0x0000011b 코드는 주로 Windows 보안 업데이트로 인해 RPC 연결 인증 방식이 강화되면서 발생합니다. 공유 프린터를 제공하는 호스트 PC와 연결하는 클라이언트 PC 간의 보안 레벨이 맞지 않을 때 나타납니다.</p>
+<p>반면 0x00000709 코드는 프린터 이름이나 포트 설정, 레지스트리 경로 인식 문제에서 주로 기인합니다. 프린터 기본값 설정이 잘못되었거나 네트워크 경로가 변경되었을 때 발생 빈도가 높습니다.</p>
+<table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;">
+<thead>
+<tr>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">구분</th>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">확인 기준</th>
+<th style="background:#f4f6f8;border:1px solid #d9e2ec;padding:10px;text-align:left;">판단·조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">0x0000011b</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">공유 PC 보안 패치 적용 여부 및 RPC 연결 오류</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">레지스트리 수정(RpcAuthnLevelPrivacyEnabled 값 변경) 또는 보안 업데이트 일시적 검토</td>
+</tr>
+<tr>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">0x00000709</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">프린터 이름, IP 변경, 기본 프린터 지정 오류</td>
+<td style="border:1px solid #d9e2ec;padding:10px;vertical-align:top;">로컬 포트 재설정 및 레지스트리 Device打印기 경로 확인</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 현장 실전 체크리스트</h2>
+<p>사무실 환경에서 네트워크 프린터 오류를 마주했을 때, 현장에서 가장 먼저 확인해야 할 실전 체크리스트입니다. 순서대로 점검하면 불필요한 재설치 시간을 줄일 수 있습니다.</p>
+<ul>
+<li>프린터가 연결된 메인 PC와오류가 난 PC가 동일한 네트워크 대역(공유기 및 사설 IP)에 물려 있는지 확인합니다.</li>
+<li>윈도우 파일 및 프린터 공유 설정이 공용 네트워크가 아닌 개인 네트워크로 올바르게 설정되어 있는지 봅니다.</li>
+<li>호스트 PC의 방화벽이나 백신 프로그램이 인쇄 패킷을 차단하고 있지 않은지 일시 중지 후 테스트합니다.</li>
+<li>프린터 드라이버가 최신 버전인지 확인하고, 호스트와 클라이언트의 드라이버 아키텍처(32비트/64비트)를 일치시킵니다.</li>
+<li>제어판의 자격 증명 관리자에 메인 PC 접근 계정 정보가 정상적으로 등록되어 있는지 점검합니다.</li>
+</ul>
+<h2>3. 비용과 시간 측면의 판단 기준</h2>
+<p>단순 네트워크 프린터 오류는 사내 관리자나 사용자가 직접 원격 레지스트리 수정이나 드라이버 재설정을 통해 해결할 수 있습니다. 소요 시간은 대략 20분 내외입니다.</p>
+<p>하지만 사내 네트워크 인프라(스위칭 허브, 라우터 설정, 도메인 환경) 자체의 문제이거나 프린터 내부 기판의 네트워크 카드 불량이 의심될 때는 무리하게 설정을 바꾸기보다 전문 엔지니어의 점검을 받는 편이 안전합니다. 출장 렌탈 계약을 이용 중이라면 계약된 업체를 통해 무상 혹은 정해진 서비스 범위 내에서 처리하는 것이 시간과 비용을 아끼는 방법입니다.</p>
+<h2>자주 묻는 질문 (FAQ)</h2>
+<p>Q. 어제까지 잘 되던 프린터인데 오늘 갑자기 오프라인으로 뜹니다.<br />
+A. 공유 프린터를 제공하는 메인 PC가 절전 모드에 들어갔거나 IP가 변경되었을 가능성이 높습니다. 메인 PC의 전원 설정과 고정 IP 할당 여부를 먼저 확인하는 것이 좋습니다.</p>
+<p>Q. 레지스트리를 수정해도 에러가 계속 발생합니다.<br />
+A. 레지스트리 편집 후에는 반드시 메인 PC와 클라이언트 PC를모두 재부팅해야 적용됩니다. 또한 Windows 최신 빌드 버전에 따라 보안 정책이 다르므로 최신 누적 업데이트 내용도 함께 확인해야 합니다.</p>
+<p>Q. 공유 프린터 연결을 해제하고 다시 연결하려니 암호를 물어봅니다.<br />
+A. 메인 PC에 로그인 비밀번호가 설정되어 있지 않거나 암호 보호 공유가 켜져 있어서 발생합니다. 메인 PC의 계정 정보와 암호를 정확히 입력하거나 암호 보호 공유를 끄면 해결됩니다.</p>
+  </div>
+  
+</div>
+<script>
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(function() { if (el.textContent === msg) el.textContent = ''; }, 3500);
+}
+function selectNode(node) {
+  var range = document.createRange();
+  range.selectNodeContents(node);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+function copyPlainById(id, label) {
+  var node = document.getElementById(id);
+  var text = node.innerText.trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast(label + ' 복사 완료! 네이버 에디터에 붙여넣기(Ctrl+V)하세요.');
+    }).catch(function() {
+      selectNode(node);
+      showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+    });
+  } else {
+    selectNode(node);
+    showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+  }
+}
+function copyRichById(id, label) {
+  var node = document.getElementById(id);
+  selectNode(node);
+  try {
+    var ok = document.execCommand('copy');
+    if (ok) {
+      window.getSelection().removeAllRanges();
+      showToast(label + ' 복사 완료! 사진이 안 따라오면 [대표 사진 원본 열기] 또는 [사진 불러오기]로 첨부하세요.');
+      return;
+    }
+  } catch (e) {}
+  showToast('자동 복사가 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+}
+function loadLocalPhoto(evt) {
+  var file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var slot = document.getElementById('naver-cover-slot');
+    slot.innerHTML = '<figure style="margin:0 0 20px 0;"><img src="' + e.target.result + '" alt="대표 사진" style="width:100%;height:auto;border-radius:8px;display:block;"></figure>';
+    showToast('로컬 대표 사진을 본문 상단에 불러왔습니다.');
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
