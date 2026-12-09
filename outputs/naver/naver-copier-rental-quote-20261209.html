@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[네이버 납품] 학교·관공서 복합기 렌탈 견적 비교 시 월 기본매수와 초과단가 검토 기준</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }
+  .toolbar { position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar button, .toolbar a, .toolbar label { border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn-title { background: #2563eb; color: #fff; }
+  .btn-rich { background: #03c75a; color: #fff; }
+  .btn-plain { background: #059669; color: #fff; }
+  .btn-tags { background: #7c3aed; color: #fff; }
+  .btn-img { background: #0891b2; color: #fff; }
+  .btn-upload { background: #4b5563; color: #fff; }
+  .btn-naver { background: #f59e0b; color: #111; margin-left: auto; }
+  #toast { font-size: 13px; color: #a7f3d0; width: 100%; margin-top: 4px; }
+  .wrap { max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.8; }
+  .guide-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }
+  .guide-panel div { margin-bottom: 6px; }
+  .guide-panel code { background: #fff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 4px; color: #5b21b6; font-weight: 600; }
+  .title-preview { font-size: 24px; font-weight: 700; margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+  #naver-body img { max-width: 100%; height: auto; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-title" onclick="copyPlainById('naver-title', '제목')">제목 복사</button>
+  <button class="btn-rich" onclick="copyRichById('naver-body', '본문(사진·표)')">본문(사진·표) 복사</button>
+  <button class="btn-plain" onclick="copyPlainById('naver-body', '본문 텍스트')">본문 텍스트 복사</button>
+  <button class="btn-tags" onclick="copyPlainById('naver-tags-comma', '발행창용 태그')">발행창용 태그 복사</button>
+  <a class="btn-img" href="https://images.unsplash.com/photo-1550630896-2e05bbed4559?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8MTF8fG1vZGVybiUyMG9mZmljZSUyMGNvcGllcnxlbnwxfDB8fHwxNzk2Nzc4Njk2fDA&amp;ixlib=rb-4.1.0&amp;w=1600&amp;h=900&amp;fit=crop&amp;q=90&amp;auto=format" target="_blank" rel="noopener noreferrer">대표 사진 원본 열기</a>
+  <label class="btn-upload">사진 불러오기<input type="file" accept="image/*" style="display:none" onchange="loadLocalPhoto(event)"></label>
+  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 글쓰기 열기 ↗</a>
+  <div id="toast"></div>
+</div>
+<div class="wrap">
+  <div class="guide-panel">
+    <div><strong>추천 카테고리:</strong> OA·사무기기 실무</div>
+    <div><strong>검색 요약:</strong> 학교 및 관공서 복합기 렌탈 견적 비교 시 월 기본매수와 초과단가 검토 기준을 안내합니다. 단순 월 렌탈료 비교를 넘어 잔여 매수 이월, 컬러 인식 기준, 소모품 무상 범위 등 연간 예산 낭비를 막는 핵심 판단 지표를 확인하세요.</div>
+    <div><strong>발행창용 태그 7개(# 없이 쉼표 구분):</strong> <code id="naver-tags-comma">복합기렌탈견적비교,복합기임대견적,관공서복합기렌탈,학교복합기임대,복합기초과단가,사무기기유지보수,복합기렌탈비교</code></div>
+  </div>
+  <h1 class="title-preview" id="naver-title">학교·관공서 복합기 렌탈 견적 비교 시 월 기본매수와 초과단가 검토 기준</h1>
+  <!-- 복사용 본문 영역: 게시할 본문과 사진만 포함(제목·버튼·카테고리 안내 제외) -->
+  <div id="naver-body">
+    <div id="naver-cover-slot"><figure style="margin:0 0 20px 0;"><img src="https://images.unsplash.com/photo-1550630896-2e05bbed4559?ixid=M3wxMTQ4NjYwfDB8MXxzZWFyY2h8MTF8fG1vZGVybiUyMG9mZmljZSUyMGNvcGllcnxlbnwxfDB8fHwxNzk2Nzc4Njk2fDA&ixlib=rb-4.1.0&w=1600&h=900&fit=crop&q=90&auto=format" alt="학교·관공서 복합기 렌탈 견적 비교 시 월 기본매수와 초과단가 검토 기준" loading="lazy" style="width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover;display:block;"><figcaption style="font-size:11px;color:#888888;text-align:right;margin-top:4px;line-height:1.4;">사진: <a href="https://unsplash.com/@mstokman?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Margaret Stokman</a> / <a href="https://unsplash.com?utm_source=travel_guide_blog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="color:#888888;text-decoration:none;">Unsplash</a></figcaption></figure>
+</div>
+    <p>기관이나 학교에서 행정 업무용 복합기 임대 계약을 갱신하거나 신규 입찰을 준비할 때, 업체들이 제출한 내역서를 펼쳐놓고 단순히 월 청구액만 보고 계신가요. 표면적으로 적힌 월 렌탈료가 1~2만 원 저렴하다고 해서 섣불리 업체를 선정했다가, 학기 초나 연말정산 시기에 출력량이 폭증하면서 예상치 못한 추가 요금 청구서를 받는 기관이 적지 않습니다. 지금 바로 기존 계약서나 현재 검토 중인 복합기 렌탈 견적 비교 서류에서 흑백과 컬러의 '월 기본 제공 매수'와 '장당 초과 과금 단가'가 각각 분리되어 있는지부터 확인해야 합니다.</p>
+<p>공공기관이나 교육 현장은 분기별 출력 변동 폭이 일반 기업보다 훨씬 큽니다. 방학 기간에는 기기가 거의 쉬어가지만, 새 학기 안내문 발송이나 예산 결산 시점에는 평소 사용량의 3~4배가 넘는 인쇄물이 쏟아져 나옵니다. 따라서 월 고정 렌탈료 안에 포함된 무상 매수와 초과 단가의 세부 조건을 꼼꼼히 대조하지 않으면, 연간 예산 운용에서 큰 낭패를 볼 수 있습니다.</p>
+<h2>1. 월 기본매수 설정과 이월 가능 여부 확인</h2>
+<p>견적서를 받아보면 보통 '흑백 3,000매 / 컬러 300매'처럼 묶음 형태로 제시됩니다. 이때 가장 먼저 따져봐야 할 것은 기관의 최근 1년간 월평균 출력 데이터입니다. 복합기 내부 카운터 리포트나 기존 청구서를 확인하여 월평균 사용량을 파악한 뒤, 최저 출력 달과 최고 출력 달의 편차를 계산해야 합니다.</p>
+<p>또한 미사용 매수의 '익월 이월' 조항이 과업지시서나 계약 특약에 포함될 수 있는지 살펴야 합니다. 학교의 경우 방학 기간인 1~2월과 7~8월에 기본매수를 절반도 쓰지 못하는 경우가 많습니다. 잔여 매수가 그대로 소멸하는 계약 조건이라면, 실제로는 쓰지도 않은 비용을 매달 고정으로 지출하는 셈이 됩니다. 반대로 잔여 매수 이월이 허용되거나 연간 총량 정산 방식이 적용된다면, 출력량이 몰리는 3월이나 12월에 초과 비용 부담을 획기적으로 줄일 수 있습니다.</p>
+<h2>2. 흑백과 컬러 초과단가의 적정선과 계산 방식</h2>
+<p>월 기본 제공량을 넘어섰을 때 적용되는 장당 추가 비용은 업체마다 편차가 매우 심합니다. 대체로 관공서 표준 단가 기준으로 흑백은 장당 8원에서 15원 안팎, 컬러는 장당 70원에서 120원 선에서 형성됩니다. 월 임대료를 유독 낮게 써낸 견적서일수록 이 초과 과금 단가를 높게 책정해 두는 경향이 있습니다.</p>
+<p>특히 주의할 점은 컬러 복합기의 인식 기준입니다. 일부 기기는 공문 상단의 작은 기관 로고나 결재 직인 하나만 들어가도 컬러 1장으로 카운트합니다. 만약 행정 문서에 직인이 기본으로 찍히는 환경이라면, 직원들은 흑백 문서를 뽑는다고 생각하지만 실제 카운터는 컬러로 차감되어 순식간에 기본 매수를 소진하게 됩니다. 따라서 흑백 전용 출력 모드 기본값 설정이 가능한지, 2색(모노+스팟 컬러) 문서에 대한 별도 카운트 기준이 있는지도 견적 제출 업체에 명확히 질의해야 합니다.</p>
+<table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;">
+<thead>
+<tr>
+<th style="text-align: left;">구분</th>
+<th style="text-align: left;">확인 기준</th>
+<th style="text-align: left;">판단·조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">월 기본 제공량</td>
+<td style="text-align: left;">연간 최저·최고 출력 편차</td>
+<td style="text-align: left;">방학 등 비사용 기간 감안하여 월평균보다 10~15% 여유 있게 책정</td>
+</tr>
+<tr>
+<td style="text-align: left;">미사용 매수 처리</td>
+<td style="text-align: left;">소멸형 vs 이월형 vs 연간 총량제</td>
+<td style="text-align: left;">출력 편차 큰 기관은 반드시 이월 또는 분기·연간 정산 조항 요구</td>
+</tr>
+<tr>
+<td style="text-align: left;">초과 장당 단가</td>
+<td style="text-align: left;">흑백 10원 내외 / 컬러 80원 내외</td>
+<td style="text-align: left;">월 렌탈료가 낮더라도 초과단가가 높으면 연간 총비용 역전 발생</td>
+</tr>
+<tr>
+<td style="text-align: left;">컬러 판정 기준</td>
+<td style="text-align: left;">기기 드라이버 내 흑백 기본값 강제</td>
+<td style="text-align: left;">로고·직인 인쇄로 인한 불필요한 컬러 차감 방지 설정 지원 확인</td>
+</tr>
+<tr>
+<td style="text-align: left;">부가세 및 소모품</td>
+<td style="text-align: left;">토너·드럼·폐토너통 무상 교체 포함 여부</td>
+<td style="text-align: left;">부가세 포함 금액인지, 정품 토너 지속 공급 확약서 제출 여부 대조</td>
+</tr>
+</tbody>
+</table>
+<h2>3. 실전 견적서 검토 체크리스트</h2>
+<p>공문 발송 전 견적 비교표를 작성할 때 다음 항목을 빠짐없이 체크하시기 바랍니다.</p>
+<ul>
+<li>견적서 상의 금액이 부가세(VAT) 포함인지 제외인지 표기가 일치하는가</li>
+<li>흑백과 컬러 출력 매수 집계가 메인보드 하드웨어 카운터 기준으로 투명하게 공개되는가</li>
+<li>토너, 드럼, 정착기 등 핵심 소모품 교체 및 출장 수리비가 전액 무상 유지보수 조건에 묶여 있는가</li>
+<li>기기 고장 접수 후 현장 도착 및 대체 장비 투입에 관한 '최대 대응 시간'이 명시되어 있는가</li>
+<li>스캔, 팩스 기능 사용 시 별도 카운트 과금이 없는지 명시적으로 확인되었는가</li>
+</ul>
+<h2>4. 자주 묻는 질문 (FAQ)</h2>
+<p><strong>Q1. 학교 행정실인데 복합기 렌탈 계약 시 연간 총량 정산제가 더 유리한가요?</strong></p>
+<p>월별 출력량 편차가 2배 이상 벌어지는 학교나 관공서라면 연간 총량 정산이 훨씬 유리합니다. 예를 들어 월 컬러 500매 조건일 때 연간 6,000매를 한도로 두고 1년 단위로 초과분을 일괄 정산하면, 특정 달에 1,500매를 뽑더라도 방학 기간 미사용분과 상쇄되어 추가 요금 발생을 원천 차단할 수 있습니다.</p>
+<p><strong>Q2. 초과단가가 매우 저렴한 대신 월 기본료가 비싼 견적은 어떻게 봐야 하나요?</strong></p>
+<p>행정 업무 특성상 출력량이 연중 꾸준하고 기본 사용량 자체가 매우 많은 대형 부서(민원실, 교무실 등)라면 기본료가 높더라도 초과단가가 낮은 견적이 결과적으로 예산 절감에 유리합니다. 반면, 출력량이 불규칙한 일반 소형 행정 부서는 기본료를 낮추고 기본 제공량을 실제 사용량에 딱 맞추는 편이 안전합니다.</p>
+<p><strong>Q3. 계약 기간 도중 기본매수를 변경할 수 있나요?</strong></p>
+<p>계약 체결 시 변경 합의 조항을 두지 않으면 원칙적으로 중도 변경이 어렵습니다. 따라서 특약 사항에 '계약 개시 후 6개월 경과 시점의 실사용량을 바탕으로 상호 협의하에 기본 제공 매수와 요금을 1회 조정할 수 있다'는 문구를 반영해 두는 것이 분쟁을 예방하는 현실적인 방법입니다.</p>
+  </div>
+  
+</div>
+<script>
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(function() { if (el.textContent === msg) el.textContent = ''; }, 3500);
+}
+function selectNode(node) {
+  var range = document.createRange();
+  range.selectNodeContents(node);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+function copyPlainById(id, label) {
+  var node = document.getElementById(id);
+  var text = node.innerText.trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast(label + ' 복사 완료! 네이버 에디터에 붙여넣기(Ctrl+V)하세요.');
+    }).catch(function() {
+      selectNode(node);
+      showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+    });
+  } else {
+    selectNode(node);
+    showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+  }
+}
+function copyRichById(id, label) {
+  var node = document.getElementById(id);
+  selectNode(node);
+  try {
+    var ok = document.execCommand('copy');
+    if (ok) {
+      window.getSelection().removeAllRanges();
+      showToast(label + ' 복사 완료! 사진이 안 따라오면 [대표 사진 원본 열기] 또는 [사진 불러오기]로 첨부하세요.');
+      return;
+    }
+  } catch (e) {}
+  showToast('자동 복사가 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
+}
+function loadLocalPhoto(evt) {
+  var file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var slot = document.getElementById('naver-cover-slot');
+    slot.innerHTML = '<figure style="margin:0 0 20px 0;"><img src="' + e.target.result + '" alt="대표 사진" style="width:100%;height:auto;border-radius:8px;display:block;"></figure>';
+    showToast('로컬 대표 사진을 본문 상단에 불러왔습니다.');
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
