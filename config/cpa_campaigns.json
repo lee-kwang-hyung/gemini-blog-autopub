@@ -1,0 +1,109 @@
+{
+  "_comment": "승인 완료(APPROVED) 블로그 전용 제휴·CPA 중앙 관리 파일. REVIEW 모드에서는 코드 레벨에서 100% 차단됨.",
+  "global_hold": true,
+  "default_disclosure": "이 포스팅은 제휴 마케팅 활동의 일환으로, 링크를 통한 예약 또는 상담 신청 시 일정액의 수수료를 제공받습니다.",
+  "banned_phrases": [
+    "무료 지급",
+    "무조건 승인",
+    "현금 100% 지급",
+    "100% 당첨",
+    "무조건 환급"
+  ],
+  "max_cpa_ratio": 0.2,
+  "max_links_per_post": 2,
+  "campaigns": [
+    {
+      "id": "trip_hotel_main",
+      "blog_key": "travel_guide",
+      "platform": "Trip.com (CPS)",
+      "active": false,
+      "keywords": [
+        "호텔",
+        "숙소",
+        "항공권",
+        "리조트",
+        "체크인"
+      ],
+      "cta_title": "출발 전 숙소·항공권 무료 취소 조건 비교하기",
+      "cta_text": "트립닷컴 공식 페이지에서 날짜별 요금·취소 규정 확인",
+      "url": "https://kr.trip.com/?Allianceid=10882341",
+      "payout_type": "CPS",
+      "notes": "떠나볼 가이드 애드센스 승인 직후 1순위 활성화"
+    },
+    {
+      "id": "travel_esim_insurance",
+      "blog_key": "travel_guide",
+      "platform": "eSIM / 여행자보험 (CPS·CPA)",
+      "active": false,
+      "keywords": [
+        "eSIM",
+        "로밍",
+        "여행자보험",
+        "면책금",
+        "렌터카"
+      ],
+      "cta_title": "출국 전 eSIM·여행자보험 보장 한도 확인",
+      "cta_text": "제휴사 공식 조건 및 보험료 비교 페이지로 이동",
+      "url": "https://REPLACE_AFTER_APPROVAL",
+      "payout_type": "CPS",
+      "notes": "승인 후 트립닷컴·클룩·보험 제휴 URL 입력 후 active=true 전환"
+    },
+    {
+      "id": "office_own_quote",
+      "blog_key": "office_note",
+      "platform": "자사 견적 폼 (신중앙씨앤씨)",
+      "active": false,
+      "keywords": [
+        "복합기",
+        "프린터",
+        "토너",
+        "렌탈",
+        "유지보수",
+        "네트워크"
+      ],
+      "cta_title": "수원·화성·수도권 사무실 복합기·OA 견적 및 유지보수 문의",
+      "cta_text": "자사 공식 견적 문의 폼 바로가기 (외부 CPA 아님)",
+      "url": "https://REPLACE_WITH_OWN_QUOTE_FORM",
+      "payout_type": "OWN_B2B_LEAD",
+      "notes": "본업 영역은 외부 CPA 대신 자사 계약 직결"
+    },
+    {
+      "id": "office_adjacent_cpa",
+      "blog_key": "office_note",
+      "platform": "리더스CPA / 디비디비딥 (B2B)",
+      "active": false,
+      "keywords": [
+        "정수기",
+        "공기청정기",
+        "CCTV",
+        "기업인터넷",
+        "고정비"
+      ],
+      "cta_title": "소규모 사무실 고정비(정수기·CCTV·기업인터넷) 조건 비교",
+      "cta_text": "제휴 상담 신청 페이지에서 월 렌탈료·설치 조건 확인",
+      "url": "https://REPLACE_AFTER_APPROVAL",
+      "payout_type": "CPA",
+      "conservative_multiplier": 0.5,
+      "notes": "승인 후 최신 단가·유효 DB 조건·금지어 확인 뒤 활성화"
+    },
+    {
+      "id": "garage_auto_cpa",
+      "blog_key": "garage_note",
+      "platform": "디비디비딥 / 리더스CPA",
+      "active": false,
+      "keywords": [
+        "타이어",
+        "자동차보험",
+        "장기렌트",
+        "리스",
+        "정비"
+      ],
+      "cta_title": "자가 교체 vs 렌탈 총비용·보험 특약 비교",
+      "cta_text": "제휴 상담 페이지에서 차종별 조건 확인",
+      "url": "https://REPLACE_AFTER_APPROVAL",
+      "payout_type": "CPA",
+      "conservative_multiplier": 0.5,
+      "notes": "Phase 3 확장 대상 (승인 후 상위 글 5~10편 시범 적용)"
+    }
+  ]
+}

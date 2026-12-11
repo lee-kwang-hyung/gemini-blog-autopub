@@ -1,0 +1,8 @@
+# .github/workflows/autopub.yml 상단 schedule 구간 교체용 (문제 #2 크론 6~8시간 지연 해결)
+# 기존 UTC 21:17 / 22:43(KST 06:17 / 07:43)이 혼잡으로 09:00 이후로 밀리는 현상 방어
+on:
+  schedule:
+    # KST 월·수·금 00:17 / 02:43 (UTC 일·화·목 15:17 / 17:43) -> 6시간 지연돼도 KST 09:00 전 예약 게시 완료
+    - cron: "17 15 * * 0,2,4"
+    - cron: "43 17 * * 0,2,4"
+  workflow_dispatch:
