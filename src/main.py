@@ -1,6 +1,4 @@
 import datetime
-import hashlib
-import hmac
 import html as html_lib
 import json
 import os
@@ -8,7 +6,7 @@ import random
 import re
 import socket
 import time
-import urllib.parse
+from pathlib import Path
 import markdown
 import requests
 from google import genai
@@ -16,13 +14,19 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+
 from qa_and_sanitizer import run_triple_qa
+from priority_controller import PriorityController
+from topic_cluster_guard import filter_saturated_candidates, count_topic_clusters
+from monetization_engine import load_cpa_config, build_cpa_footer_box, check_banned_cpa_phrases
+from visual_flow_card import render_step_flow_card
+from revenue_backfill_planner import plan_backfill
 
 socket.setdefaulttimeout(60)
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
-# [최우선 순위 큐 — 수익 1순위 + 애드센스 승인 통과용 고CPC 머니 키워드]
-# pick_unused_topic()이 위에서부터 순서대로(1순위 -> 2순위 -> ...) 아직 미발행된 주제를 선택합니다.
+# [최우선 순위 큐 — 1순위 수익 + 2순위 애드센스 승인 통과용 고CPC 머니 키워드]
+# pick_priority_unused_topic()이 위에서부터 순서대로(1순위 -> 2순위 -> ...) 과밀 클러스터를 피해 미발행 주제를 선택합니다.
 # 형식: (주제 설명, 핵심 키워드, 카테고리 라벨, Unsplash 2~3단어 에디토리얼 검색어)
 TOPICS = [
     # === [최우선 TOP 5: 현재 떠나볼 가이드에 없는 최고 단가·승인 핵심 글] ===
@@ -70,44 +74,8 @@ TOPICS = [
     ("겨울 해외여행 항공편 기상 결항 시 여행자보험 항공기 지연 특약 청구 기준", "항공기 지연 보험 청구", "여행준비", "winter airport runway"),
 ]
 
-# [네이버 전용 주제 풀 — 블로거(여행)와 100% 분리, 작성자 실무(OA/PC/네트워크/기관납품) + 두 아들 아빠 생활·금융]
-# 형식: (주제 설명, 핵심 키워드, 추천 카테고리, 파일명 슬러그, Unsplash 2~3단어 검색어)
-NAVER_TOPICS = [
-    ("사무실 복합기 스캔 투 폴더(SMB) 공유 폴더 전송 오류 점검 순서와 Windows 설정 기준", "복합기 스캔 공유폴더", "OA·사무기기 실무", "copier-smb-scan-fix", "office printer desk"),
-    ("Windows 11 네트워크 프린터 연결 오류(0x0000011b·0x00000709) 원인별 확인 순서", "네트워크 프린터 오류", "OA·사무기기 실무", "win11-printer-error", "computer office workspace"),
-    ("학교·관공서 복합기 렌탈·납품 견적서 검토 시 월 기본매수·초과단가 비교 기준", "복합기 렌탈 견적 비교", "OA·사무기기 실무", "copier-rental-quote", "modern office copier"),
-    ("사무실 프린터 인쇄 대기열 멈춤·스풀러(Spooler) 오류 3분 점검 순서", "프린터 스풀러 오류", "OA·사무기기 실무", "printer-spooler-fix", "office desk monitor"),
-    ("복합기 토너·드럼 교체 주기 계산법과 정품·재생 소모품 유지비 비교", "복합기 토너 유지비", "OA·사무기기 실무", "toner-drum-cost", "office stationery desk"),
-    ("기관·학교 용역·설치 납품 완료 후 검수조서·세금계산서 필수 서류 체크리스트", "기관 납품 검수 서류", "OA·사무기기 실무", "public-delivery-docs", "business document folder"),
-    ("Windows 공유 폴더 액세스 거부 오류 해결: 자격 증명·암호 보호 공유 확인 순서", "윈도우 공유폴더 오류", "PC·네트워크 팁", "windows-shared-folder", "laptop network cable"),
-    ("사무실 Wi-Fi는 되는데 유선 랜(이더넷)만 끊길 때 공유기·IP 충돌 확인 순서", "유선 랜 끊김 해결", "PC·네트워크 팁", "office-lan-fix", "network router cables"),
-    ("복합기 흑백·컬러 출력 단가 차이와 사무실 기본 설정으로 인쇄비 줄이는 방법", "사무실 인쇄비 절감", "OA·사무기기 실무", "office-print-savings", "office paperwork desk"),
-    ("노후 사무용 PC 업그레이드 판단 기준: SSD·RAM 증설 vs 신규 교체 비용 비교", "사무용 PC 업그레이드", "PC·네트워크 팁", "office-pc-upgrade", "desktop computer desk"),
-    ("겨울철 가정용 보일러 외출 모드 vs 2~3도 낮추기 난방비 차이 확인 기준", "보일러 난방비 절약", "생활·절약 정보", "boiler-heating-cost", "cozy warm livingroom"),
-    ("4인 가족 겨울 전기요금 누진제 구간 계산법과 전열기기 소비전력 비교표", "전기요금 누진제 계산", "생활·절약 정보", "electricity-tier-calc", "home electric meter"),
-    ("연말정산 신용카드·체크카드 25% 공제 문턱 계산법과 맞벌이 몰아주기 기준", "연말정산 카드 공제", "생활금융·절약", "yearend-card-deduction", "calculator tax form"),
-    ("초등·중등 자녀 교육비 연말정산 세액공제 항목과 학원비 공제 제외 기준 정리", "교육비 세액공제 기준", "생활금융·절약", "education-tax-credit", "student study desk"),
-    ("겨울철 자동차 타이어 공기압 경고등(TPMS) 점등 시 적정 공기압 확인 순서", "타이어 공기압 경고등", "자동차·생활관리", "car-tpms-winter", "car wheel winter"),
-    ("결로로 젖은 아파트 창틀 곰팡이 재발 막는 환기 시간과 실리콘 관리 순서", "아파트 창틀 결로", "생활·절약 정보", "window-condensation", "apartment window winter"),
-    ("자동차세 1월 연납 할인율과 위택스 신청 기간·카드 무이자 납부 확인 기준", "자동차세 연납 할인", "생활금융·절약", "car-tax-prepay", "car keys notebook"),
-    ("가정용 정수기·공기청정기 렌탈 vs 일시불 구매 3년 총비용 비교 기준", "렌탈 일시불 총비용", "생활금융·절약", "rental-vs-buy-cost", "modern kitchen home"),
-    ("수원·화성 주말 가족 나들이 실내 공간 선택 시 주차·예약·비용 확인 체크리스트", "주말 실내 나들이 체크", "생활·절약 정보", "weekend-indoor-check", "museum gallery interior"),
-    ("스마트폰 요금제 알뜰폰(MVNO) 이동 전 결합할인·위약금 손익분기점 계산법", "알뜰폰 결합할인 비교", "생활금융·절약", "mvno-plan-compare", "smartphone desk coffee"),
-]
-
 # 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 09:00, 2편째 18:00, 3편째 12:00, 4편째 15:00)
 PUBLISH_HOUR_SLOTS_KST = [9, 18, 12, 15, 20]
-
-# 네이버 전용 쿠팡 API 매핑 (물품 구매 의도가 명확한 주제에만 최대 2개 연결 — 블로거에는 절대 사용 금지)
-NAVER_COUPANG_PRODUCT_MAP = {
-    "보조배터리 기내 반입": "기내반입 보조배터리 10000mah",
-    "인천공항 액체류 반입": "기내반입 화장품 소분용기 100ml",
-    "위탁수하물 초과 요금": "여행용 캐리어 저울 디지털",
-    "LCC 기내 수하물 규정": "기내용 캐리어 20인치 경량",
-    "수하물 분실 보상": "여행용 네임택 캐리어 벨트",
-    "해외여행자보험 청구 서류": "여권 케이스 방수 파우치",
-    "해외여행 eSIM 요금 비교": "해외여행 멀티어댑터 고속충전",
-}
 
 MODEL_CANDIDATES = [
     os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
@@ -128,25 +96,8 @@ def normalize_title(text: str) -> str:
     return re.sub(r"\s+", "", (text or "").strip().lower())
 
 
-def clean_naver_tags(tags: list[str], fallback_keyword: str = "") -> list[str]:
-    """네이버 발행창·해시태그 인식 오류 방지: 공백·#·특수문자를 제거한 깔끔한 단일어 태그 5~8개 생성."""
-    cleaned = []
-    seen = set()
-    raw_list = list(tags or [])
-    if fallback_keyword:
-        raw_list.insert(0, fallback_keyword)
-    for item in raw_list:
-        token = re.sub(r"[^가-힣A-Za-z0-9]", "", str(item or ""))
-        if 2 <= len(token) <= 18 and token.lower() not in seen:
-            seen.add(token.lower())
-            cleaned.append(token)
-        if len(cleaned) >= 8:
-            break
-    return cleaned
-
-
 def compute_scheduled_iso_kst(slot_index: int) -> str:
-    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 예약 불가('')."""
+    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 ''."""
     now_kst = datetime.datetime.now(KST)
     hour = PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)]
     target = now_kst.replace(hour=hour, minute=0, second=0, microsecond=0)
@@ -155,129 +106,13 @@ def compute_scheduled_iso_kst(slot_index: int) -> str:
     return ""
 
 
-def _coupang_hmac_header(method: str, path: str, query: str, access_key: str, secret_key: str) -> str:
-    datetime_gmt = time.strftime("%y%m%d", time.gmtime()) + "T" + time.strftime("%H%M%S", time.gmtime()) + "Z"
-    message = datetime_gmt + method + path + query
-    signature = hmac.new(
-        secret_key.encode("utf-8"),
-        message.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
-    return f"CEA algorithm=HmacSHA256, access-key={access_key}, signed-date={datetime_gmt}, signature={signature}"
-
-
-def fetch_naver_coupang_html(topic_keyword: str, limit: int = 2) -> str:
-    """네이버 전용 쿠팡 파트너스 API 상품 카드(최대 2개, 최하단 배치 + 공정위 대가성 고지 포함)."""
-    if os.getenv("NAVER_ENABLE_COUPANG", "false").strip().lower() != "true":
-        log("[Naver-Coupang] NAVER_ENABLE_COUPANG=false (애드포스트 심사 기간 비활성화)")
-        return ""
-    search_kw = NAVER_COUPANG_PRODUCT_MAP.get(topic_keyword, "")
-    if not search_kw:
-        log(f"[Naver-Coupang] 비구매형 주제({topic_keyword}) -> 저품질 방지를 위해 쿠팡 카드 생략")
-        return ""
-
-    access_key = os.getenv("COUPANG_ACCESS_KEY", "").strip()
-    secret_key = os.getenv("COUPANG_SECRET_KEY", "").strip()
-    if not access_key or not secret_key:
-        log("[Naver-Coupang] COUPANG_ACCESS_KEY/SECRET_KEY 미설정 -> 생략")
-        return ""
-
-    path = "/v2/providers/affiliate_open_api/apis/openapi/products/search"
-    query = urllib.parse.urlencode({"keyword": search_kw, "limit": limit})
-    url = f"https://api-gateway.coupang.com{path}?{query}"
-    auth = _coupang_hmac_header("GET", path, query, access_key, secret_key)
-
-    try:
-        res = requests.get(
-            url,
-            headers={"Authorization": auth, "Content-Type": "application/json;charset=UTF-8"},
-            timeout=15,
-        )
-        if res.status_code != 200:
-            log(f"[Naver-Coupang] API 오류(HTTP {res.status_code}) -> 생략")
-            return ""
-        products = res.json().get("data", {}).get("productData", [])[:limit]
-        if not products:
-            return ""
-
-        cards = []
-        for p in products:
-            name = html_lib.escape(str(p.get("productName", "")))
-            price = int(p.get("productPrice", 0) or 0)
-            link = html_lib.escape(str(p.get("productUrl", "")))
-            img = html_lib.escape(str(p.get("productImage", "")))
-            if not name or not link:
-                continue
-            cards.append(
-                '<div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #e5e7eb;'
-                'border-radius:8px;margin-bottom:10px;background:#fff;">'
-                f'<img src="{img}" alt="{name}" style="width:76px;height:76px;object-fit:cover;border-radius:6px;flex-shrink:0;">'
-                '<div style="flex:1;min-width:0;">'
-                f'<div style="font-size:14px;font-weight:600;color:#111;margin-bottom:4px;">{name}</div>'
-                f'<div style="font-size:14px;font-weight:700;color:#b91c1c;margin-bottom:6px;">{price:,}원</div>'
-                f'<a href="{link}" target="_blank" rel="sponsored nofollow noopener noreferrer" '
-                'style="display:inline-block;padding:6px 12px;background:#2563eb;color:#fff;font-size:12px;'
-                'font-weight:600;border-radius:5px;text-decoration:none;">쿠팡에서 상세 확인하기 ↗</a>'
-                "</div></div>"
-            )
-        if not cards:
-            return ""
-        log(f"[Naver-Coupang] 구매형 주제({topic_keyword}) 상품 카드 {len(cards)}건 생성 완료")
-        return (
-            '<div style="margin-top:24px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">'
-            '<p style="margin:0 0 12px 0;font-size:12px;color:#64748b;">'
-            "※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
-            "</p>"
-            + "".join(cards)
-            + "</div>"
-        )
-    except Exception as err:
-        log(f"[Naver-Coupang] 조회 예외 -> 생략: {err}")
-        return ""
-
-
-def build_prompt(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger", category: str = "") -> str:
-    if platform == "naver_draft":
-        return f"""당신은 네이버 블로그 실전 정보 글 작성자입니다.
-
-[작성자 프로필]
-- 두 아들을 키우는 45세 아빠이며 수원·화성 생활권에 익숙합니다.
-- (주)신중앙씨앤씨에서 사무기기(OA) 납품·설치·렌탈·A/S 관련 실무를 다루며, 복합기·프린터·Windows PC·공유 폴더·네트워크 연결 문제와 학교·관공서·기관 납품 견적·설치·용역 서류 맥락을 이해합니다.
-- 업무 글에는 현장에서 독자가 실제로 확인할 수 있는 증상, 확인 순서, 비용·시간 판단 기준을 담고, 생활 글에는 아이 둘을 키우는 부모가 시간과 비용을 따져 결정하는 관점을 자연스럽게 반영합니다.
-- 매 글마다 직장이나 가족을 억지로 소개하지 마세요.
-- 절대 제공되지 않은 방문 경험, 제품 구매, 고객 사례, 가족 일화를 지어내지 마세요.
-
-주제: {topic}
-핵심 키워드: {keyword}
-추천 카테고리: {category or "생활·실무 정보"}
-
-[1. 엄격한 출력 포맷 — 파싱용]
-- 설명, 인사말, 마크다운 코드펜스(```json) 없이 오직 유효한 JSON 객체 1개만 출력하세요.
-- JSON 키는 반드시 아래 4개로 고정합니다:
-  1) "title": 문자열 (과장·낚시 없이 핵심 키워드 "{keyword}"를 자연스럽게 1회 포함한 차분한 실용 제목)
-  2) "content_markdown": 문자열 (마크다운 본문)
-  3) "meta_description": 문자열 (110~150자 핵심 요약)
-  4) "tags": 문자열 배열 (띄어쓰기·특수문자·# 없는 깔끔한 네이버 발행창용 태그 정확히 7개)
-
-[2. 집필·검수 기준]
-- 차분한 문체로 쓰고 실용성은 냉정하게 판단하세요.
-- 확인되지 않은 검색량·성과 수치, 과장 제목, AI 상투어("~에 대해 알아보겠습니다", "알아보겠습니다", "결론적으로", "요약하자면", "지금까지", "살펴보았습니다")를 절대 쓰지 마세요.
-- 첫 문단에는 독자가 겪는 구체적 상황과 바로 확인할 행동을 담으세요.
-- 순수 텍스트 기준 공백 포함 1,700자 이상으로 작성하고, 스마트폰에서 읽기 쉽게 문단을 짧게 나누세요.
-- 반드시 포함할 구성:
-  1) 소제목(##, ###) 3~4개
-  2) 조건·비용·증상별 비교표(| 구분 | 확인 기준 | 판단·조치 |) 1개 이상
-  3) 실전 체크리스트 불릿(-) 4~5개
-  4) 자주 묻는 질문(FAQ) 2~3개
-- 애드포스트 승인 준비 기간이므로 제휴·광고 링크, 쿠팡 파트너스, 트립닷컴, 광고 문구, HTML 주석(<!-- -->)을 절대 포함하지 마세요.
-"""
-
+def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
     affiliate_rule = (
         "절대 쿠팡 파트너스, 트립닷컴, 광고 고지 문구, 외부 제휴 링크, HTML 주석(<!-- -->)을 포함하지 마세요."
         if mode != "APPROVED"
         else (
             f"글 하단에 트립닷컴 제휴 안내(Alliance ID: {trip_id})를 자연스럽게 1줄 포함할 수 있습니다. "
-            "단, 과도한 광고 문구 도배는 금지합니다."
+            "단, 과도한 광고 문구 도배와 허위 과장 문구('무료 지급', '무조건 승인', '100% 보장')는 금지합니다."
         )
     )
     return f"""당신은 수익형 실용 여행 정보 블로그 '떠나볼 가이드'의 시니어 SEO 에디터입니다.
@@ -329,6 +164,33 @@ def parse_article_json(raw_text: str) -> dict:
     }
 
 
+def extract_steps_for_flow_card(md_text: str) -> list[tuple[str, str]]:
+    """본문 마크다운의 ## 소제목과 첫 요약 문장을 추출해 0원 시각 흐름 카드용 3~4단계 생성."""
+    steps: list[tuple[str, str]] = []
+    sections = re.split(r"(?m)^##\s+", md_text or "")
+    for sec in sections[1:]:
+        lines = [ln.strip() for ln in sec.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        heading = re.sub(r"[#*_`]", "", lines[0]).strip()
+        if any(skip in heading for skip in ("자주 묻는 질문", "FAQ", "체크리스트")):
+            continue
+        desc = ""
+        for ln in lines[1:]:
+            if ln.startswith(("|", "#", "```")):
+                continue
+            cleaned = re.sub(r"^[-*]\s+", "", ln)
+            cleaned = re.sub(r"[*_`]", "", cleaned).strip()
+            if len(cleaned) >= 12:
+                desc = cleaned[:95] + ("…" if len(cleaned) > 95 else "")
+                break
+        if heading and desc:
+            steps.append((heading[:48], desc))
+        if len(steps) >= 4:
+            break
+    return steps if len(steps) >= 3 else []
+
+
 def markdown_to_styled_html(md_text: str) -> str:
     html = markdown.markdown(
         md_text or "",
@@ -362,7 +224,7 @@ def fetch_unsplash_image(query: str, alt_text: str) -> tuple[str, str]:
     """Unsplash API에서 원본 가로 2000px+, 비율 1.3~2.0, 좋아요 상위 3장 실사만 선별."""
     access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
     if not access_key:
-        log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·체크리스트 중심으로 진행")
+        log("[Unsplash] UNSPLASH_ACCESS_KEY 미설정 -> 이미지 없이 HTML 표·흐름카드 중심으로 진행")
         return "", ""
     headers = {
         "Authorization": f"Client-ID {access_key}",
@@ -433,12 +295,12 @@ def fetch_unsplash_image(query: str, alt_text: str) -> tuple[str, str]:
         return "", ""
 
 
-def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str, platform: str = "blogger", category: str = "") -> dict:
+def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str) -> dict:
     client = genai.Client(
         api_key=os.environ["GEMINI_API_KEY"],
         http_options=genai_types.HttpOptions(timeout=API_TIMEOUT_MS),
     )
-    prompt = build_prompt(topic, keyword, mode, trip_id, platform=platform, category=category)
+    prompt = build_prompt(topic, keyword, mode, trip_id)
     last_err = None
 
     for model_name in MODEL_CANDIDATES:
@@ -475,33 +337,53 @@ def get_blogger_service():
 
 
 def get_existing_blogger_state(service, blog_id: str):
-    """Read the full admin inventory before any write; also collect LIVE (title, url) for internal linking."""
-    titles, today_ids, occupied_hours, live_posts = set(), set(), set(), []
+    """전체 인벤토리 조회 + 주간 발행 편수(posts_this_week) + 수익화 백필용 live_records 수집."""
+    titles, today_ids, occupied_hours = set(), set(), set()
+    week_ids = set()
+    live_posts: list[tuple[str, str]] = []
+    live_records: list[dict[str, str]] = []
+    raw_existing_titles: list[str] = []
+
     today = datetime.datetime.now(KST).date()
+    week_start = today - datetime.timedelta(days=today.weekday())
+
     for status in ("LIVE", "SCHEDULED", "DRAFT"):
         token = None
         while True:
             res = service.posts().list(
-                blogId=blog_id, status=status, view="ADMIN", maxResults=100,
-                pageToken=token, fields="nextPageToken,items(id,title,url,published,updated)",
+                blogId=blog_id,
+                status=status,
+                view="ADMIN",
+                maxResults=100,
+                pageToken=token,
+                fields="nextPageToken,items(id,title,url,published,updated)",
             ).execute()
             for item in res.get("items", []):
                 raw_title = (item.get("title") or "").strip()
+                if raw_title:
+                    raw_existing_titles.append(raw_title)
                 titles.add(normalize_title(raw_title))
-                if status == "LIVE" and raw_title and item.get("url"):
-                    live_posts.append((raw_title, item["url"]))
                 stamp = item.get("published") or (item.get("updated") if status == "DRAFT" else None)
                 if not stamp or not item.get("id"):
                     raise ValueError("Blogger inventory missing post ID or date")
                 local = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(KST)
+                if status == "LIVE" and raw_title and item.get("url"):
+                    live_posts.append((raw_title, item["url"]))
+                    live_records.append({
+                        "title": raw_title,
+                        "url": item["url"],
+                        "published": local.date().isoformat(),
+                    })
                 if local.date() == today:
                     today_ids.add(item["id"])
                     if status != "DRAFT":
                         occupied_hours.add(local.hour)
+                if status in ("LIVE", "SCHEDULED") and local.date() >= week_start:
+                    week_ids.add(item["id"])
             token = res.get("nextPageToken")
             if not token:
                 break
-    return titles, len(today_ids), occupied_hours, live_posts
+    return titles, len(today_ids), occupied_hours, live_posts, raw_existing_titles, len(week_ids), live_records
 
 
 def build_internal_links_html(live_posts: list[tuple[str, str]], current_title: str, count: int = 3) -> str:
@@ -525,9 +407,20 @@ def build_internal_links_html(live_posts: list[tuple[str, str]], current_title: 
     )
 
 
-def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str]):
-    """최우선 순위(TOPICS 위에서 아래 순서)로 아직 발행되지 않은 주제를 선택."""
-    for t in TOPICS:
+def pick_priority_unused_topic(
+    controller: PriorityController,
+    blog_cfg: dict,
+    existing_titles: set[str],
+    raw_existing_titles: list[str],
+    used_keywords: set[str],
+    posts_this_week: int = 0,
+):
+    """1순위 수익·2순위 승인 게이트 + 과밀 클러스터 방어를 통과한 최상위 미발행 주제 선택."""
+    max_cluster = int(controller.blogger_policy.get("max_posts_per_cluster", 3))
+    filtered_pool = filter_saturated_candidates(TOPICS, raw_existing_titles, max_per_cluster=max_cluster)
+    candidate_pool = filtered_pool if filtered_pool else TOPICS
+
+    for t in candidate_pool:
         topic, keyword = t[0], t[1]
         if keyword in used_keywords:
             continue
@@ -535,8 +428,22 @@ def pick_priority_unused_topic(existing_titles: set[str], used_keywords: set[str
             continue
         if any(normalize_title(keyword) in et for et in existing_titles):
             continue
-        return t
-    return None
+
+        decision = controller.decide_blogger_action(
+            blog_cfg=blog_cfg,
+            existing_titles=raw_existing_titles,
+            candidate_topic=topic,
+            candidate_keyword=keyword,
+            posts_this_week=posts_this_week,
+        )
+        if decision.action in ("HOLD_LOW_INDEX", "SKIP_FROZEN"):
+            return None, decision
+        if not decision.allow_publish:
+            log(f"[PRIORITY-SKIP] {keyword}: {decision.reason}")
+            continue
+        return t, decision
+
+    return None, None
 
 
 def reservation_time_matches(response_time: str, requested_time: str) -> bool:
@@ -554,7 +461,9 @@ def reservation_time_matches(response_time: str, requested_time: str) -> bool:
 
 def manual_morning_live(slot_index, now_kst, occupied_hours, qa_ok, event_name):
     return (
-        event_name == "workflow_dispatch" and slot_index == 0 and qa_ok
+        event_name == "workflow_dispatch"
+        and slot_index == 0
+        and qa_ok
         and 9 not in occupied_hours
         and now_kst >= now_kst.replace(hour=9, minute=0, second=0, microsecond=0)
     )
@@ -599,7 +508,6 @@ def publish_blogger(
             log("[Blogger] No future slot; no write")
             return
     posts = service.posts()
-    # Blogger documents publishDate on posts.publish, not on posts.insert.
     created = posts.insert(blogId=blog["blog_id"], body=body, isDraft=True).execute()
     post_id = created["id"]
     log(f"[Blogger] Draft saved | id={post_id}")
@@ -620,230 +528,145 @@ def publish_blogger(
     log(f"[Blogger] SCHEDULED verified | id={post_id} | time={scheduled_iso}")
 
 
-def has_today_naver_draft(output_dir: str) -> str:
-    """당일 완성된 네이버 원고(naver-*-YYYYMMDD.html 또는 naver_post_YYYYMMDD_*.html)가 이미 있으면 경로 반환."""
-    if not os.path.isdir(output_dir):
-        return ""
-    today = datetime.datetime.now(KST).strftime("%Y%m%d")
-    for name in sorted(os.listdir(output_dir)):
-        if name.endswith(f"-{today}.html") or name.startswith(f"naver_post_{today}_"):
-            return os.path.join(output_dir, name)
-    return ""
-
-
-def pick_unused_naver_topic(output_dir: str):
-    """outputs/naver/ 파일명 슬러그를 확인해 아직 생성하지 않은 네이버 전용 주제를 우선 선택."""
-    existing_names = os.listdir(output_dir) if os.path.isdir(output_dir) else []
-    for item in NAVER_TOPICS:
-        slug = item[3]
-        if not any(slug in fname for fname in existing_names):
-            return item
-    return random.choice(NAVER_TOPICS)
-
-
-def save_naver_draft(
-    output_dir: str,
-    article: dict,
-    body_html: str,
-    figure_html: str,
-    img_url: str = "",
-    keyword: str = "",
-    category: str = "생활·실무 정보",
-    slug: str = "post",
-    coupang_html: str = "",
-):
-    """네이버 블로그 납품 규격: UTF-8 단일 HTML (naver-주제-YYYYMMDD.html), 7버튼 상단 툴바,
-    게시용 본문만 분리(#naver-body), 클립보드 차단 시 영역 자동 선택 폴백, 추천 카테고리 및 7개 쉼표 태그.
-    """
-    os.makedirs(output_dir, exist_ok=True)
-    today = datetime.datetime.now(KST).strftime("%Y%m%d")
-    safe_slug = re.sub(r"[^a-zA-Z0-9가-힣_-]", "-", slug).strip("-") or "post"
-    path = os.path.join(output_dir, f"naver-{safe_slug}-{today}.html")
-
-    safe_title = html_lib.escape(article["title"])
-    safe_meta = html_lib.escape(article.get("meta_description", ""))
-    safe_category = html_lib.escape(category or "생활·실무 정보")
-
-    clean_tags = clean_naver_tags(article.get("tags", []), fallback_keyword=keyword)[:7]
-    comma_tags = ",".join(clean_tags)
-    safe_comma_tags = html_lib.escape(comma_tags)
-    safe_img_url = html_lib.escape(img_url)
-    open_img_btn = (
-        f'<a class="btn-img" href="{safe_img_url}" target="_blank" rel="noopener noreferrer">대표 사진 원본 열기</a>'
-        if img_url
-        else '<button class="btn-img" onclick="showToast(\'대표 사진 URL이 없습니다.\')">대표 사진 원본 열기</button>'
-    )
-    coupang_section = f'<div id="naver-coupang" style="margin-top:20px;">{coupang_html}</div>' if coupang_html else ""
-
-    page_html = f"""<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[네이버 납품] {safe_title}</title>
-<style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; background: #f6f8fa; color: #222; }}
-  .toolbar {{ position: sticky; top: 0; z-index: 100; background: #111827; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
-  .toolbar button, .toolbar a, .toolbar label {{ border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }}
-  .btn-title {{ background: #2563eb; color: #fff; }}
-  .btn-rich {{ background: #03c75a; color: #fff; }}
-  .btn-plain {{ background: #059669; color: #fff; }}
-  .btn-tags {{ background: #7c3aed; color: #fff; }}
-  .btn-img {{ background: #0891b2; color: #fff; }}
-  .btn-upload {{ background: #4b5563; color: #fff; }}
-  .btn-naver {{ background: #f59e0b; color: #111; margin-left: auto; }}
-  #toast {{ font-size: 13px; color: #a7f3d0; width: 100%; margin-top: 4px; }}
-  .wrap {{ max-width: 780px; margin: 24px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); line-height: 1.8; }}
-  .guide-panel {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }}
-  .guide-panel div {{ margin-bottom: 6px; }}
-  .guide-panel code {{ background: #fff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 4px; color: #5b21b6; font-weight: 600; }}
-  .title-preview {{ font-size: 24px; font-weight: 700; margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }}
-  #naver-body img {{ max-width: 100%; height: auto; border-radius: 8px; }}
-</style>
-</head>
-<body>
-<div class="toolbar">
-  <button class="btn-title" onclick="copyPlainById('naver-title', '제목')">제목 복사</button>
-  <button class="btn-rich" onclick="copyRichById('naver-body', '본문(사진·표)')">본문(사진·표) 복사</button>
-  <button class="btn-plain" onclick="copyPlainById('naver-body', '본문 텍스트')">본문 텍스트 복사</button>
-  <button class="btn-tags" onclick="copyPlainById('naver-tags-comma', '발행창용 태그')">발행창용 태그 복사</button>
-  {open_img_btn}
-  <label class="btn-upload">사진 불러오기<input type="file" accept="image/*" style="display:none" onchange="loadLocalPhoto(event)"></label>
-  <a class="btn-naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 글쓰기 열기 ↗</a>
-  <div id="toast"></div>
-</div>
-<div class="wrap">
-  <div class="guide-panel">
-    <div><strong>추천 카테고리:</strong> {safe_category}</div>
-    <div><strong>검색 요약:</strong> {safe_meta}</div>
-    <div><strong>발행창용 태그 7개(# 없이 쉼표 구분):</strong> <code id="naver-tags-comma">{safe_comma_tags}</code></div>
-  </div>
-  <h1 class="title-preview" id="naver-title">{safe_title}</h1>
-  <!-- 복사용 본문 영역: 게시할 본문과 사진만 포함(제목·버튼·카테고리 안내 제외) -->
-  <div id="naver-body">
-    <div id="naver-cover-slot">{figure_html}</div>
-    {body_html}
-  </div>
-  {coupang_section}
-</div>
-<script>
-function showToast(msg) {{
-  var el = document.getElementById('toast');
-  el.textContent = msg;
-  setTimeout(function() {{ if (el.textContent === msg) el.textContent = ''; }}, 3500);
-}}
-function selectNode(node) {{
-  var range = document.createRange();
-  range.selectNodeContents(node);
-  var sel = window.getSelection();
-  sel.removeAllRanges();
-  sel.addRange(range);
-}}
-function copyPlainById(id, label) {{
-  var node = document.getElementById(id);
-  var text = node.innerText.trim();
-  if (navigator.clipboard && navigator.clipboard.writeText) {{
-    navigator.clipboard.writeText(text).then(function() {{
-      showToast(label + ' 복사 완료! 네이버 에디터에 붙여넣기(Ctrl+V)하세요.');
-    }}).catch(function() {{
-      selectNode(node);
-      showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
-    }});
-  }} else {{
-    selectNode(node);
-    showToast('클립보드 권한이 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
-  }}
-}}
-function copyRichById(id, label) {{
-  var node = document.getElementById(id);
-  selectNode(node);
-  try {{
-    var ok = document.execCommand('copy');
-    if (ok) {{
-      window.getSelection().removeAllRanges();
-      showToast(label + ' 복사 완료! 사진이 안 따라오면 [대표 사진 원본 열기] 또는 [사진 불러오기]로 첨부하세요.');
-      return;
-    }}
-  }} catch (e) {{}}
-  showToast('자동 복사가 제한되어 ' + label + ' 영역을 선택했습니다. Ctrl+C로 복사하세요.');
-}}
-function loadLocalPhoto(evt) {{
-  var file = evt.target.files && evt.target.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {{
-    var slot = document.getElementById('naver-cover-slot');
-    slot.innerHTML = '<figure style="margin:0 0 20px 0;"><img src="' + e.target.result + '" alt="대표 사진" style="width:100%;height:auto;border-radius:8px;display:block;"></figure>';
-    showToast('로컬 대표 사진을 본문 상단에 불러왔습니다.');
-  }};
-  reader.readAsDataURL(file);
-}}
-</script>
-</body>
-</html>
-"""
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(page_html)
-    log(
-        f"[Naver] 7버튼 납품 HTML 저장 완료: {path} "
-        f"(카테고리={category}, 태그 {len(clean_tags)}개={comma_tags}, 대표사진={'Y' if img_url else 'N'})"
-    )
+def refresh_backfill_queue(live_records: list[dict[str, str]], cpa_ratio_cap: float = 0.20) -> None:
+    """기존 공개 글 중 승인 직후 최우선 수익화할 상위 20% 백필 큐를 최신화."""
+    try:
+        plan = plan_backfill(live_records, cpa_ratio_cap=cpa_ratio_cap)
+        out_path = Path("outputs/monetization_backfill_queue.json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+        top3 = ", ".join(p["title"][:28] for p in plan["priority_backfill_targets"][:3])
+        log(
+            f"[REVENUE-BACKFILL] 상위 {len(plan['priority_backfill_targets'])}/{plan['total_posts']}편 큐 갱신 완료 "
+            f"(TOP 3: {top3})"
+        )
+    except Exception as err:
+        log(f"[REVENUE-BACKFILL] 큐 갱신 생략(비치명): {err}")
 
 
 def run():
-    log("[START] Gemini Blog Autopub 매일 09:00 KST 예약 게시 파이프라인 시작")
+    log("[START] Gemini Blog Autopub v2 — 1순위 수익 > 2순위 승인·광고 > 3순위 발행 파이프라인 시작")
     with open("config/blogs.json", "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
+    controller = PriorityController("config/priority_policy.json")
+    cpa_cfg = load_cpa_config("config/cpa_campaigns.json")
     trip_id = cfg.get("trip_alliance_id", "10882341")
     blogger_service = None
-    used_keywords_in_run = set()
+    used_keywords_in_run: set[str] = set()
 
     for blog in cfg.get("blogs", []):
-        if not blog.get("enabled") or blog.get("mode") == "FROZEN":
-            log(f"[SKIP] {blog['name']} (동결 상태)")
+        if not blog.get("enabled") or blog.get("mode") in ("FROZEN", "DELEGATED_TO_GEMINI"):
+            log(f"[SKIP] {blog['name']} (상태={blog.get('mode')}, enabled={blog.get('enabled')})")
             continue
 
-        # REVIEW 모드 블로거는 안전 상한(일 최대 2편) 유지, config/blogs.json의 daily_limit 반영
-        daily_count = max(0, int(blog.get("daily_limit", 1)))
-        if blog["platform"] == "blogger" and blog.get("mode") == "REVIEW":
-            daily_count = min(daily_count, 1)
+        if blog["platform"] == "naver_draft":
+            if not controller.should_run_github_naver_draft():
+                log(f"[PRIORITY-SKIP] {blog['name']}: Gemini 08:50 직배송 전담(GitHub 중복 생성 차단)")
+                continue
+            log(f"[SKIP] {blog['name']}: 네이버 외부 제휴 0% 잠금 및 Gemini 직배송 일원화 정책 적용")
+            continue
 
         if blog["platform"] == "blogger":
+            daily_count = max(0, int(blog.get("daily_limit", 1)))
+            if blog.get("mode") == "REVIEW":
+                daily_count = min(daily_count, 1)
+
             if blogger_service is None:
                 blogger_service = get_blogger_service()
-            existing_titles, today_count, occupied_hours, live_posts = get_existing_blogger_state(blogger_service, blog["blog_id"])
-            daily_count = max(0, daily_count - today_count)
-            log(f"[Blogger] Today: {today_count} existing; {daily_count} remaining")
 
+            (
+                existing_titles,
+                today_count,
+                occupied_hours,
+                live_posts,
+                raw_existing_titles,
+                posts_this_week,
+                live_records,
+            ) = get_existing_blogger_state(blogger_service, blog["blog_id"])
+
+            # 1순위 수익화 준비: 기존 공개 글 상위 20% 백필 큐 최신화
+            cpa_cap = float(
+                controller.blogger_policy.get("post_approval_monetization", {}).get("cpa_ratio_cap", 0.20)
+            )
+            refresh_backfill_queue(live_records, cpa_ratio_cap=cpa_cap)
+
+            cluster_stats = count_topic_clusters(raw_existing_titles)
+            log(
+                f"[Blogger] 금주 발행={posts_this_week}편 | 금일={today_count}편 | "
+                f"과밀 클러스터 상위={sorted(cluster_stats.items(), key=lambda x: -x[1])[:5]}"
+            )
+
+            daily_count = max(0, daily_count - today_count)
             for idx in range(daily_count):
-                picked = pick_priority_unused_topic(existing_titles, used_keywords_in_run)
+                picked, decision = pick_priority_unused_topic(
+                    controller=controller,
+                    blog_cfg=blog,
+                    existing_titles=existing_titles,
+                    raw_existing_titles=raw_existing_titles,
+                    used_keywords=used_keywords_in_run,
+                    posts_this_week=posts_this_week,
+                )
                 if picked is None:
-                    log(f"[SKIP] {blog['name']}: TOPICS 24개가 모두 발행되었습니다. 고CPC 주제를 추가해 주세요.")
+                    reason = decision.reason if decision else f"TOPICS {len(TOPICS)}개가 모두 발행되었거나 과밀 필터링됨"
+                    log(f"[PRIORITY-GATE] {blog['name']} 발행 중단 -> {reason}")
                     break
+
                 topic, keyword, label, img_query = picked
                 used_keywords_in_run.add(keyword)
                 existing_titles.add(normalize_title(topic))
+                raw_existing_titles.append(topic)
 
-                log(f"[TOPIC {idx + 1}/{daily_count}] {blog['name']} -> {topic} (키워드: {keyword})")
-                article = generate_article_json(topic, keyword, blog["mode"], trip_id, platform="blogger")
+                effective_mode = "APPROVED" if decision.enable_monetization else "REVIEW"
+                log(
+                    f"[TOPIC {idx + 1}/{daily_count}] {blog['name']} -> {topic} "
+                    f"(키워드={keyword}, 모드={effective_mode}, 판정={decision.action})"
+                )
+
+                article = generate_article_json(topic, keyword, effective_mode, trip_id)
                 if normalize_title(article["title"]) in existing_titles:
                     log("[Blogger] Duplicate generated title; no write")
                     continue
                 existing_titles.add(normalize_title(article["title"]))
+                raw_existing_titles.append(article["title"])
+
                 body_html = markdown_to_styled_html(article["content_markdown"])
                 figure_html, _ = fetch_unsplash_image(img_query, article["title"])
+                flow_steps = extract_steps_for_flow_card(article["content_markdown"])
+                flow_card_html = render_step_flow_card("핵심 확인 순서 한눈에 보기", flow_steps) if flow_steps else ""
                 internal_links_html = build_internal_links_html(live_posts, article["title"], count=3)
-                combined_html = figure_html + body_html + internal_links_html
+
+                # 1순위 수익화 엔진: 승인 완료(enable_monetization=True) 시에만 20% 상한 + FTC 고지 + rel="sponsored" 부착
+                cpa_html = ""
+                if decision.enable_monetization:
+                    cpa_html = build_cpa_footer_box(
+                        blog_key=blog["id"],
+                        title=article["title"],
+                        blog_cfg=blog,
+                        cpa_cfg=cpa_cfg,
+                        recent_posts_with_cpa=0,
+                    )
+
+                combined_html = figure_html + flow_card_html + body_html + internal_links_html + cpa_html
 
                 qa = run_triple_qa(
                     article["title"],
                     combined_html,
-                    blog["mode"],
-                    min_chars=max(1300, int(blog.get("min_chars", 1300))) if blog["mode"] == "REVIEW" else blog.get("min_chars", 1300),
+                    effective_mode,
+                    min_chars=max(1300, int(blog.get("min_chars", 1300))),
                     keyword=keyword,
                 )
-                log(f"[QA] {blog['name']} -> {qa['reason']}")
+                if decision.enable_monetization:
+                    banned_hits = check_banned_cpa_phrases(qa["html"], cpa_cfg)
+                    if banned_hits:
+                        qa = {
+                            "ok": False,
+                            "reason": f"BANNED_CPA_PHRASE:{','.join(banned_hits)}",
+                            "html": qa["html"],
+                            "draft": True,
+                        }
+
+                log(f"[QA] {blog['name']} -> {qa['reason']} (flow_card={'Y' if flow_card_html else 'N'}, cpa={'Y' if cpa_html else 'N'})")
                 slot_index = today_count + idx
                 scheduled_iso = (
                     compute_scheduled_iso_kst(slot_index)
@@ -851,8 +674,11 @@ def run():
                     else ""
                 )
                 immediate_live = not scheduled_iso and manual_morning_live(
-                    slot_index, datetime.datetime.now(KST), occupied_hours,
-                    qa["ok"], os.getenv("GITHUB_EVENT_NAME"),
+                    slot_index,
+                    datetime.datetime.now(KST),
+                    occupied_hours,
+                    qa["ok"],
+                    os.getenv("GITHUB_EVENT_NAME"),
                 )
                 publish_blogger(
                     blogger_service,
@@ -864,42 +690,9 @@ def run():
                     scheduled_iso=scheduled_iso,
                     immediate_live=immediate_live,
                 )
+                posts_this_week += 1
 
-        elif blog["platform"] == "naver_draft":
-            output_dir = blog.get("output_dir", "outputs/naver")
-            existing_today = has_today_naver_draft(output_dir)
-            if existing_today:
-                log(f"[Naver] 당일 완성 원고 재사용(중복 생성 생략): {existing_today}")
-                continue
-
-            topic, keyword, category, slug, img_query = pick_unused_naver_topic(output_dir)
-            log(f"[TOPIC 1/1] {blog['name']} -> {topic} (키워드: {keyword}, 카테고리: {category})")
-            article = generate_article_json(
-                topic, keyword, "REVIEW", trip_id, platform="naver_draft", category=category
-            )
-            body_html = markdown_to_styled_html(article["content_markdown"])
-            figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
-            qa = run_triple_qa(
-                article["title"],
-                body_html,
-                "REVIEW",
-                min_chars=max(1700, int(blog.get("min_chars", 1700))),
-                keyword=keyword,
-            )
-            coupang_html = fetch_naver_coupang_html(keyword, limit=2)
-            save_naver_draft(
-                output_dir,
-                article,
-                qa["html"],
-                figure_html,
-                img_url=img_url,
-                keyword=keyword,
-                category=category,
-                slug=slug,
-                coupang_html=coupang_html,
-            )
-
-    log("[DONE] 매일 09:00 KST 파이프라인 정상 종료")
+    log("[DONE] Gemini Blog Autopub v2 파이프라인 정상 종료")
 
 
 if __name__ == "__main__":

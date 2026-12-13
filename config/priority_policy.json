@@ -1,0 +1,46 @@
+{
+  "version": "2026-12-13",
+  "priority_order": [
+    "1_REVENUE",
+    "2_APPROVAL_AND_ADS",
+    "3_PUBLISHING"
+  ],
+  "blogger": {
+    "primary_blog_id": "2592561701693494703",
+    "primary_blog_name": "떠나볼 가이드",
+    "adsense_approved": false,
+    "indexed_pages_current": 4,
+    "min_indexed_to_scale_publishing": 10,
+    "pre_approval_weekly_cap": 3,
+    "cluster_overlap_guard": true,
+    "max_posts_per_cluster": 3,
+    "post_approval_monetization": {
+      "adsense_auto_ads": true,
+      "trip_affiliate_enabled": true,
+      "cpa_enabled": true,
+      "cpa_ratio_cap": 0.2,
+      "max_cpa_links_per_post": 2,
+      "rel_attribute": "sponsored noopener noreferrer",
+      "ftc_disclosure": "이 포스팅은 제휴 마케팅 활동의 일환으로, 링크를 통한 상담 신청 시 일정액의 수수료를 제공받습니다."
+    }
+  },
+  "naver": {
+    "blog_id": "genesislkh21",
+    "adpost_approved": false,
+    "reapply_after": "2027-01-01",
+    "force_disable_coupang_and_cpa": true,
+    "github_naver_draft_enabled": false,
+    "target_category_ratio": {
+      "컴퓨터·PC": 0.6,
+      "경제·재테크": 0.4
+    }
+  },
+  "secondary_blogs": {
+    "status": "FROZEN",
+    "unfreeze_condition": "primary_adsense_approved == True AND indexed_pages_current >= 15",
+    "unlock_order": [
+      "아빠의 사무실 해결 노트",
+      "아빠의 차고노트"
+    ]
+  }
+}
