@@ -21,6 +21,7 @@ from topic_cluster_guard import filter_saturated_candidates, count_topic_cluster
 from monetization_engine import load_cpa_config, build_cpa_footer_box, check_banned_cpa_phrases
 from visual_flow_card import render_step_flow_card
 from revenue_backfill_planner import plan_backfill
+from seo_schema_builder import build_json_ld_script
 
 socket.setdefaulttimeout(60)
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -545,7 +546,7 @@ def refresh_backfill_queue(live_records: list[dict[str, str]], cpa_ratio_cap: fl
 
 
 def run():
-    log("[START] Gemini Blog Autopub v2 — 1순위 수익 > 2순위 승인·광고 > 3순위 발행 파이프라인 시작")
+    log("[START] Gemini Blog Autopub v2.1 — 1순위 수익 > 2순위 승인·광고(JSON-LD) > 3순위 발행 파이프라인 시작")
     with open("config/blogs.json", "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
@@ -631,7 +632,7 @@ def run():
                 raw_existing_titles.append(article["title"])
 
                 body_html = markdown_to_styled_html(article["content_markdown"])
-                figure_html, _ = fetch_unsplash_image(img_query, article["title"])
+                figure_html, img_url = fetch_unsplash_image(img_query, article["title"])
                 flow_steps = extract_steps_for_flow_card(article["content_markdown"])
                 flow_card_html = render_step_flow_card("핵심 확인 순서 한눈에 보기", flow_steps) if flow_steps else ""
                 internal_links_html = build_internal_links_html(live_posts, article["title"], count=3)
@@ -666,12 +667,25 @@ def run():
                             "draft": True,
                         }
 
-                log(f"[QA] {blog['name']} -> {qa['reason']} (flow_card={'Y' if flow_card_html else 'N'}, cpa={'Y' if cpa_html else 'N'})")
                 slot_index = today_count + idx
                 scheduled_iso = (
                     compute_scheduled_iso_kst(slot_index)
                     if qa["ok"] and PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)] not in occupied_hours
                     else ""
+                )
+                json_ld_html = build_json_ld_script(
+                    title=article["title"],
+                    description=article.get("meta_description", ""),
+                    date_iso=scheduled_iso or datetime.datetime.now(KST).isoformat(),
+                    blog_name=blog.get("name", "떠나볼 가이드"),
+                    blog_url=blog.get("url", "https://genesislkh21.blogspot.com"),
+                    image_url=img_url,
+                    body_text=article["content_markdown"],
+                )
+                final_post_html = json_ld_html + qa["html"]
+                log(
+                    f"[QA] {blog['name']} -> {qa['reason']} "
+                    f"(flow_card={'Y' if flow_card_html else 'N'}, json_ld=Y, cpa={'Y' if cpa_html else 'N'})"
                 )
                 immediate_live = not scheduled_iso and manual_morning_live(
                     slot_index,
@@ -684,7 +698,7 @@ def run():
                     blogger_service,
                     blog,
                     article,
-                    qa["html"],
+                    final_post_html,
                     label,
                     not qa["ok"],
                     scheduled_iso=scheduled_iso,
