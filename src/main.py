@@ -75,8 +75,9 @@ TOPICS = [
     ("겨울 해외여행 항공편 기상 결항 시 여행자보험 항공기 지연 특약 청구 기준", "항공기 지연 보험 청구", "여행준비", "winter airport runway"),
 ]
 
-# 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 09:00, 2편째 18:00, 3편째 12:00, 4편째 15:00)
-PUBLISH_HOUR_SLOTS_KST = [9, 18, 12, 15, 20]
+# 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 08:10, 2편째 18:00, 3편째 12:00, 4편째 15:00, 5편째 20:00)
+PUBLISH_TIME_SLOTS_KST = [(8, 10), (18, 0), (12, 0), (15, 0), (20, 0)]
+PUBLISH_HOUR_SLOTS_KST = [hour for hour, _ in PUBLISH_TIME_SLOTS_KST]
 
 MODEL_CANDIDATES = [
     os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
@@ -98,10 +99,10 @@ def normalize_title(text: str) -> str:
 
 
 def compute_scheduled_iso_kst(slot_index: int) -> str:
-    """오늘 KST 기준 지정 시각(예: 09:00, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 ''."""
+    """오늘 KST 기준 지정 시각(예: 08:10, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 ''."""
     now_kst = datetime.datetime.now(KST)
-    hour = PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)]
-    target = now_kst.replace(hour=hour, minute=0, second=0, microsecond=0)
+    hour, minute = PUBLISH_TIME_SLOTS_KST[slot_index % len(PUBLISH_TIME_SLOTS_KST)]
+    target = now_kst.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if target > now_kst + datetime.timedelta(minutes=2):
         return target.isoformat()
     return ""
@@ -461,12 +462,13 @@ def reservation_time_matches(response_time: str, requested_time: str) -> bool:
 
 
 def manual_morning_live(slot_index, now_kst, occupied_hours, qa_ok, event_name):
+    slot_hour, slot_minute = PUBLISH_TIME_SLOTS_KST[0]
     return (
         event_name == "workflow_dispatch"
         and slot_index == 0
         and qa_ok
-        and 9 not in occupied_hours
-        and now_kst >= now_kst.replace(hour=9, minute=0, second=0, microsecond=0)
+        and slot_hour not in occupied_hours
+        and now_kst >= now_kst.replace(hour=slot_hour, minute=slot_minute, second=0, microsecond=0)
     )
 
 
@@ -666,6 +668,22 @@ def run():
                             "html": qa["html"],
                             "draft": True,
                         }
+                # 2026-04 Google 스팸 정책(뒤로가기 하이재킹) 차단 가드
+                hijack_patterns = (
+                    "history.pushstate",
+                    "history.replacestate",
+                    "window.onpopstate",
+                    "location.replace(",
+                )
+                html_lower = (qa.get("html") or "").lower()
+                hijack_hits = [pat for pat in hijack_patterns if pat in html_lower]
+                if hijack_hits:
+                    qa = {
+                        "ok": False,
+                        "reason": f"BACK_BUTTON_HIJACKING_PATTERN:{','.join(hijack_hits)}",
+                        "html": qa["html"],
+                        "draft": True,
+                    }
 
                 slot_index = today_count + idx
                 scheduled_iso = (
