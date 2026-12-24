@@ -24,7 +24,7 @@ on:
       max_fixes_per_run:
         description: "1회 실행 최대 자동 수정 편수 (API 안전 상한)"
         required: true
-        default: "5"
+        default: "15"
         type: string
 
 permissions:
@@ -37,7 +37,7 @@ env:
   DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
   AUTO_FIX: ${{ github.event.inputs.auto_fix || 'true' }}
   AUTO_QUARANTINE: ${{ github.event.inputs.auto_quarantine || 'false' }}
-  MAX_FIXES_PER_RUN: ${{ github.event.inputs.max_fixes_per_run || '5' }}
+  MAX_FIXES_PER_RUN: ${{ github.event.inputs.max_fixes_per_run || '15' }}
   PYTHONUNBUFFERED: "1"
 
 jobs:
