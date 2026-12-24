@@ -1,0 +1,68 @@
+name: Blogger Auto-Healer (Early Detection & Auto-Fix)
+
+on:
+  schedule:
+    # 매주 월·목 오전 06:30 KST (UTC 일·수 21:30) 전수 조기 탐지 및 자동 수정
+    - cron: "30 21 * * 0,3"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "미리보기 모드 (true면 실제 수정 없이 리포트만 생성)"
+        required: true
+        default: "false"
+        type: boolean
+      auto_fix:
+        description: "탐지된 결함(이미지 누락·깨짐/제휴 누출/내부링크/제목/얇은 글) 자동 수정"
+        required: true
+        default: "true"
+        type: boolean
+      auto_quarantine:
+        description: "심각한 저품질(이미지0+출처0+비핵심) 글 자동 초안 격리"
+        required: true
+        default: "false"
+        type: boolean
+      max_fixes_per_run:
+        description: "1회 실행 최대 자동 수정 편수 (API 안전 상한)"
+        required: true
+        default: "5"
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  BLOGGER_CREDENTIALS_JSON: ${{ secrets.BLOGGER_CREDENTIALS_JSON }}
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+  DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+  AUTO_FIX: ${{ github.event.inputs.auto_fix || 'true' }}
+  AUTO_QUARANTINE: ${{ github.event.inputs.auto_quarantine || 'false' }}
+  MAX_FIXES_PER_RUN: ${{ github.event.inputs.max_fixes_per_run || '5' }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  auto-heal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install google-genai requests beautifulsoup4 google-api-python-client google-auth
+
+      - name: Run Early Detection & Auto-Healer
+        run: python -u src/blogger_auto_healer.py
+
+      - name: Commit health report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/health
+          git diff --staged --quiet || git commit -m "chore: update blogger auto-heal health report"
+          git push
