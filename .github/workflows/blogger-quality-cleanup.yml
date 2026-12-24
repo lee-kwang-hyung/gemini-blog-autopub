@@ -1,0 +1,46 @@
+name: Blogger Quality Cleanup (10 Drafts + 6 Covers)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "미리보기 모드 (true면 실제 수정 없이 대상만 출력)"
+        required: true
+        default: "false"
+        type: boolean
+      revert_10_drafts:
+        description: "이미지 0장·비핵심 초기 글 10편 초안 전환"
+        required: true
+        default: "true"
+        type: boolean
+      inject_6_covers:
+        description: "핵심 글 6편 대표이미지 자동 삽입 + 6번 제목 정리"
+        required: true
+        default: "true"
+        type: boolean
+
+env:
+  BLOGGER_CREDENTIALS_JSON: ${{ secrets.BLOGGER_CREDENTIALS_JSON }}
+  DRY_RUN: ${{ github.event.inputs.dry_run }}
+  REVERT_10_DRAFTS: ${{ github.event.inputs.revert_10_drafts }}
+  INJECT_6_COVERS: ${{ github.event.inputs.inject_6_covers }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install google-api-python-client google-auth
+
+      - name: Run Blogger quality cleanup
+        run: python -u src/blogger_quality_cleanup.py
