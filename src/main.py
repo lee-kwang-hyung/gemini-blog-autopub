@@ -15,7 +15,7 @@ from google.genai import types as genai_types
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
-from qa_and_sanitizer import run_triple_qa
+from qa_and_sanitizer import run_triple_qa, clean_title_text
 from priority_controller import PriorityController
 from topic_cluster_guard import filter_saturated_candidates, count_topic_clusters
 from monetization_engine import load_cpa_config, build_cpa_footer_box, check_banned_cpa_phrases
@@ -48,7 +48,7 @@ TOPICS = [
     ("항공권 왕복 중 가는 편 노쇼(No-Show) 시 돌아오는 편 자동 취소 규정과 위약금", "항공권 노쇼 위약금", "항공권", "commercial airplane takeoff"),
     ("국제선 위탁수하물 초과 요금 줄이는 사전 구매 할인율과 항공사별 무게 기준 비교", "위탁수하물 초과 요금", "항공권", "suitcase airport lounge"),
     ("저비용항공사(LCC) 기내 수하물 크기·무게 규정과 공항 현장 추가 요금 비교", "LCC 기내 수하물 규정", "항공권", "airplane window view"),
-    ("해외여행 로밍·eSIM·유심 요금제 비교와 듀얼심 데이터 로밍 폭탄 막는 설정법", "해외여행 eSIM 요금 비교", "여행준비", "city street map"),
+    ("해외여행 로밍·eSIM·유심 요금제 비교와 듀얼심 데이터 로밍 요금 초과 막는 설정법", "해외여행 eSIM 요금 비교", "여행준비", "city street map"),
     ("해외호텔 무료 취소 마감 시한·현지 결제 vs 선결제 환율 손실 비교 기준", "해외호텔 선결제 환율", "해외여행", "modern hotel room"),
     ("면세점 구매 한도 800달러 초과 시 관세 계산법과 자진신고 30% 감면 기준", "면세점 자진신고 감면", "공항규정", "airport shopping terminal"),
 
@@ -127,7 +127,7 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
 [1. 엄격한 출력 포맷 — 파싱용]
 - 설명, 인사말, 마크다운 코드펜스(```json) 없이 오직 유효한 JSON 객체 1개만 출력하세요.
 - JSON 키는 반드시 아래 4개로 고정합니다:
-  1) "title": 문자열 (핵심 키워드 "{keyword}"를 정확히 1회 포함하고, 독자가 손실을 피하거나 비용·기준을 비교하려고 클릭하고 싶게 만드는 구체적 제목)
+  1) "title": 문자열 (핵심 키워드 "{keyword}"를 정확히 1회 포함. 구체적 상황·수치·기준 중심으로 작성하고, 아래 반복 상투어 절대 금지: "완벽 가이드", "완벽 대처 가이드", "완벽 정리", "총정리", "폭탄", "꿀팁", 이모지)
   2) "content_markdown": 문자열 (마크다운 본문)
   3) "meta_description": 문자열 (검색 스니펫용 110~150자 핵심 요약 — 구체적 수치·혜택·주의점 포함)
   4) "tags": 문자열 배열 (띄어쓰기·특수문자·# 없는 깔끔한 검색 태그 5~7개, 예: ["해외여행자보험", "여행자보험비교", "해외여행준비"])
@@ -141,6 +141,7 @@ def build_prompt(topic: str, keyword: str, mode: str, trip_id: str) -> str:
   1) 소제목(##, ###) 3~4개 이상으로 섹션 명확히 분리 (광고 자동 배치 여백 확보)
   2) 비용·수수료·보장 한도·조건을 한눈에 비교하는 마크다운 표(| 구분 | 기준/비용 | 주의사항 |) 최소 1개
   3) 글 하단에 실전 '출발 전 체크리스트' 불릿(-) 4~5개 + 독자가 실제로 가장 많이 헷갈리는 '자주 묻는 질문(FAQ)' 2~3개
+  4) 공신력 있는 공식 1차 출처 외부 링크(예: 인천국제공항 airport.kr, 관세청 customs.go.kr, 외교부 0404.go.kr, 항공사·철도·결제사 공식 고객센터 등 실제 존재하는 공식 URL만 사용)를 본문 또는 하단 참고 자료에 마크다운 링크([기관명 안내](https://...)) 형태로 최소 2개 이상 반드시 포함하세요.
 - content_markdown은 순수 텍스트 기준 공백 포함 최소 1,700자 이상으로 구체적인 금액·비율·예외 조건·실제 대응 절차를 담아 작성하세요.
 
 [3. 정책 및 안전장치]
@@ -159,7 +160,7 @@ def parse_article_json(raw_text: str) -> dict:
     if not isinstance(data["tags"], list):
         data["tags"] = [str(data["tags"])]
     return {
-        "title": str(data["title"]).strip(),
+        "title": clean_title_text(str(data["title"]).strip()),
         "content_markdown": str(data["content_markdown"]).strip(),
         "meta_description": str(data["meta_description"]).strip(),
         "tags": [str(t).strip() for t in data["tags"] if str(t).strip()],

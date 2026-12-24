@@ -19,8 +19,20 @@ TITLE_CLICHE_PATTERNS = [
     r"완벽\s*가이드",
     r"완벽\s*정리",
     r"폭탄\s*피하는\s*법",
+    r"요금\s*폭탄",
+    r"주차비\s*폭탄",
+    r"로밍\s*폭탄",
+    r"꿀팁",
     r"총정리$",
 ]
+
+TRUSTED_SOURCE_DOMAINS = (
+    ".go.kr", ".or.kr", ".gov", ".gov.jp", ".go.jp", ".europa.eu",
+    "airport.kr", "customs.go.kr", "mofa.go.kr", "0404.go.kr", "kdca.go.kr",
+    "koreanair.com", "flyasiana.com", "airbusan.com", "jejuair.net",
+    "jinair.com", "twayair.com", "eastarjet.com", "airseoul.com",
+    "visitjapan.digital.go.jp", "eurail.com", "grab.com", "iata.org",
+)
 
 EMOJI_RE = re.compile(
     "["
@@ -43,9 +55,12 @@ def strip_html(html: str) -> str:
 
 
 def clean_title_text(title: str) -> str:
-    """제목 앞뒤 이모지 제거 및 시효성 월 표기(2026년 9월 -> 2026년) 정리."""
+    """제목 앞뒤 이모지 제거, 시효성 월 표기 및 반복 상투어 정리."""
     t = EMOJI_RE.sub("", title or "").strip()
     t = re.sub(r"(202[0-9])년\s*(?:[1-9]|1[0-2])월\s*(?:최신\s*)?", r"\1년 최신 ", t)
+    t = re.sub(r"\s*(?:완벽\s*대처\s*가이드|완벽\s*가이드|완벽\s*정리|폭탄\s*피하는\s*법|총정리)\s*$", "", t)
+    t = re.sub(r"(요금|주차비|로밍)\s*폭탄", r"\1 초과", t)
+    t = re.sub(r"\s*꿀팁", " 체크리스트", t)
     t = re.sub(r"\s{2,}", " ", t).strip()
     return t
 
@@ -205,4 +220,28 @@ def run_triple_qa(
             }
 
     audit = audit_post_quality(title=title, html=final_html, mode=mode, min_chars=min_chars)
+
+    # 4차: 반복 제목 상투어·이모지·시효성 월 차단 (구글 대량 자동화 시그널 방지)
+    title_cliche_hits = [p for p in TITLE_CLICHE_PATTERNS if re.search(p, title or "")]
+    if title_cliche_hits:
+        return {
+            "ok": False,
+            "reason": f"TITLE_CLICHE_DETECTED:{title_cliche_hits[0]}",
+            "html": final_html,
+            "draft": True,
+            "audit": audit,
+        }
+
+    # 5차: 공식 1차 출처 외부 링크 최소 2개 의무화 (환경변수로 최소 개수 조정 가능)
+    import os as _os
+    min_ext_sources = int(_os.getenv("MIN_EXTERNAL_SOURCES", "2"))
+    if audit["external_link_count"] < min_ext_sources:
+        return {
+            "ok": False,
+            "reason": f"INSUFFICIENT_EXTERNAL_SOURCES({audit['external_link_count']}<{min_ext_sources})",
+            "html": final_html,
+            "draft": True,
+            "audit": audit,
+        }
+
     return {"ok": True, "reason": "PASS", "html": final_html, "draft": False, "audit": audit}
