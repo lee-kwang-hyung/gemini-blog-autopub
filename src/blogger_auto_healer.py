@@ -243,11 +243,52 @@ def expand_thin_content_with_gemini(title: str, html: str) -> Optional[str]:
     return None
 
 
+
+def normalize_post_url(u: str) -> str:
+    return (u or "").split("#")[0].split("?")[0].rstrip("/").lower()
+
+
+def find_broken_internal_links(html: str, blog_host: str, live_urls: set) -> List[str]:
+    if not html or not blog_host:
+        return []
+    host_l = blog_host.lower()
+    broken: List[str] = []
+    for m in re.finditer(r'href=["\'](https?://[^"\']+)["\']', html, re.I):
+        raw = m.group(1)
+        norm = normalize_post_url(raw)
+        if host_l not in norm:
+            continue
+        # 홈페이지, 고정페이지(/p/), 검색/라벨(/search) 제외
+        path = norm.split(host_l, 1)[-1]
+        if path in ("", "/") or path.startswith("/p/") or path.startswith("/search"):
+            continue
+        if norm not in live_urls and raw not in broken:
+            broken.append(raw)
+    return broken
+
+
+def repair_broken_internal_links(html: str, broken_urls: List[str]) -> Tuple[str, int]:
+    """죽은 내부링크(404)를 <li> 항목이면 항목 제거, 본문 인라인이면 <a> 태그만 해제해 텍스트 보존."""
+    if not broken_urls:
+        return html, 0
+    soup = BeautifulSoup(html, "html.parser")
+    broken_norm = {normalize_post_url(u) for u in broken_urls}
+    removed = 0
+    for a in list(soup.find_all("a", href=True)):
+        if normalize_post_url(a.get("href", "")) in broken_norm:
+            parent_li = a.find_parent("li")
+            if parent_li is not None and len(parent_li.get_text(" ", strip=True)) <= len(a.get_text(" ", strip=True)) + 25:
+                parent_li.decompose()
+            else:
+                a.unwrap()
+            removed += 1
+    return str(soup), removed
+
 def main() -> None:
     dry_run = env_bool("DRY_RUN", False)
     auto_fix = env_bool("AUTO_FIX", True)
     auto_quarantine = env_bool("AUTO_QUARANTINE", False)
-    max_fixes = env_int("MAX_FIXES_PER_RUN", 5)
+    max_fixes = env_int("MAX_FIXES_PER_RUN", 15)
 
     blog_id, mode, blog_host = load_blog_config()
     log(
@@ -260,7 +301,8 @@ def main() -> None:
     session.headers.update({"User-Agent": UA})
 
     posts = fetch_all_live_posts(service, blog_id)
-    log(f"[SCAN] LIVE 글 {len(posts)}편 전수 진단 시작")
+    live_urls = {normalize_post_url(x.get("url", "")) for x in posts if x.get("url")}
+    log(f"[SCAN] LIVE 글 {len(posts)}편 전수 진단 시작 (live_urls={len(live_urls)})")
 
     report_items: List[Dict[str, Any]] = []
     fixed_count = 0
@@ -277,6 +319,11 @@ def main() -> None:
         if broken_imgs:
             audit["defects"].append(f"BROKEN_IMAGE:{len(broken_imgs)}")
             audit["score"] = max(0, audit["score"] - 25)
+
+        broken_int_links = find_broken_internal_links(html, blog_host, live_urls)
+        if broken_int_links:
+            audit["defects"].append(f"BROKEN_INTERNAL_LINK:{len(broken_int_links)}")
+            audit["score"] = max(0, audit["score"] - 20)
 
         actions: List[str] = []
         new_html = html
@@ -321,6 +368,21 @@ def main() -> None:
                     changed = True
                     actions.append("FIX:INSERTED_HERO_IMAGE")
 
+            # 2-1) 깨진 내부링크(404) 자동 제거 및 관련글 보강
+            if broken_int_links:
+                repaired_html, removed_cnt = repair_broken_internal_links(new_html, broken_int_links)
+                if removed_cnt > 0 and repaired_html != new_html:
+                    new_html = repaired_html
+                    changed = True
+                    actions.append(f"FIX:REMOVED_BROKEN_INTERNAL_LINKS:{removed_cnt}")
+                    # 제거 후 내부링크가 0개가 되면 살아있는 관련글 박스 자동 추가
+                    re_audit = audit_post_quality(title=new_title, html=new_html, mode=mode, min_chars=1500, blog_host=blog_host)
+                    if re_audit["internal_link_count"] == 0 and "auto-healed-related" not in new_html:
+                        box = build_related_links_box(p, posts)
+                        if box:
+                            new_html = new_html + box
+                            actions.append("FIX:REPLACED_WITH_LIVE_INTERNAL_LINKS")
+
             # 3) 내부 링크 0개 자동 보강
             if "NO_INTERNAL_LINK" in audit["defects"] and "auto-healed-related" not in new_html:
                 box = build_related_links_box(p, posts)
@@ -330,7 +392,7 @@ def main() -> None:
                     actions.append("FIX:ADDED_INTERNAL_LINKS")
 
             # 4) 제목 이모지·시효성 월 정리 (URL 변경 없음)
-            if "TITLE_EMOJI_OR_EXPIRED_MONTH" in audit["defects"]:
+            if "TITLE_EMOJI_OR_EXPIRED_MONTH" in audit["defects"] or "TITLE_CLICHE" in audit["defects"]:
                 cleaned_t = clean_title_text(title)
                 if cleaned_t and cleaned_t != title:
                     new_title = cleaned_t

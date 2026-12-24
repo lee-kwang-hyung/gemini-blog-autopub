@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-13",
+  "version": "2026-12-24",
   "priority_order": [
     "1_REVENUE",
     "2_APPROVAL_AND_ADS",
@@ -9,7 +9,7 @@
     "primary_blog_id": "2592561701693494703",
     "primary_blog_name": "떠나볼 가이드",
     "adsense_approved": false,
-    "indexed_pages_current": 4,
+    "indexed_pages_current": 0,
     "min_indexed_to_scale_publishing": 10,
     "pre_approval_weekly_cap": 3,
     "cluster_overlap_guard": true,
@@ -22,7 +22,8 @@
       "max_cpa_links_per_post": 2,
       "rel_attribute": "sponsored noopener noreferrer",
       "ftc_disclosure": "이 포스팅은 제휴 마케팅 활동의 일환으로, 링크를 통한 상담 신청 시 일정액의 수수료를 제공받습니다."
-    }
+    },
+    "domain_cutover_deadline": "2027-01-03"
   },
   "naver": {
     "blog_id": "genesislkh21",
