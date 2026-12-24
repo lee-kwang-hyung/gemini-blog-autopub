@@ -1,9 +1,9 @@
 {
-  "checked_at": "2026-12-24 08:16 UTC",
+  "checked_at": "2026-12-24 08:33 UTC",
   "total_live_posts": 50,
-  "posts_with_defects": 26,
-  "site_avg_health_score": 83.9,
-  "fixed_count": 5,
+  "posts_with_defects": 22,
+  "site_avg_health_score": 88.2,
+  "fixed_count": 12,
   "quarantined_count": 0,
   "dry_run": false,
   "items": [
@@ -112,92 +112,17 @@
       "actions": []
     },
     {
-      "title": "노트북은 보안검색 때 꺼내야 할까? 인천공항은 분리 불필요, 다른 공항은 안내를 따르세요",
-      "url": "https://genesislkh21.blogspot.com/2026/11/blog-post_16.html",
-      "score": 45,
-      "chars": 1466,
-      "imgs": 2,
-      "int_links": 0,
-      "ext_links": 3,
-      "defects": [
-        "THIN_CONTENT:1466",
-        "NO_INTERNAL_LINK",
-        "REVIEW_AFFILIATE_LEAK"
-      ],
-      "actions": [
-        "FIX:SANITIZE_REVIEW_LEAK",
-        "FIX:ADDED_INTERNAL_LINKS"
-      ]
-    },
-    {
-      "title": "인천공항 스마트패스 등록했어도 여권·탑승권은 직접 챙기세요",
-      "url": "https://genesislkh21.blogspot.com/2026/11/blog-post_04.html",
-      "score": 45,
-      "chars": 1367,
-      "imgs": 2,
-      "int_links": 0,
-      "ext_links": 1,
-      "defects": [
-        "THIN_CONTENT:1367",
-        "NO_INTERNAL_LINK",
-        "REVIEW_AFFILIATE_LEAK"
-      ],
-      "actions": [
-        "FIX:SANITIZE_REVIEW_LEAK",
-        "FIX:ADDED_INTERNAL_LINKS"
-      ]
-    },
-    {
       "title": "항공권 셀프 환승, 연결편 전에 수하물 재위탁부터 확인하세요",
       "url": "https://genesislkh21.blogspot.com/2026/11/blog-post_02.html",
-      "score": 50,
-      "chars": 1531,
+      "score": 85,
+      "chars": 1735,
       "imgs": 1,
-      "int_links": 0,
+      "int_links": 3,
       "ext_links": 0,
       "defects": [
-        "NO_INTERNAL_LINK",
-        "NO_EXTERNAL_SOURCE",
-        "REVIEW_AFFILIATE_LEAK"
+        "NO_EXTERNAL_SOURCE"
       ],
-      "actions": [
-        "FIX:SANITIZE_REVIEW_LEAK",
-        "FIX:ADDED_INTERNAL_LINKS"
-      ]
-    },
-    {
-      "title": "해외여행 처방약, 소분하기 전 영문 처방전·원래 포장부터 확인하세요",
-      "url": "https://genesislkh21.blogspot.com/2026/11/blog-post.html",
-      "score": 65,
-      "chars": 1578,
-      "imgs": 1,
-      "int_links": 0,
-      "ext_links": 2,
-      "defects": [
-        "NO_INTERNAL_LINK",
-        "REVIEW_AFFILIATE_LEAK"
-      ],
-      "actions": [
-        "FIX:SANITIZE_REVIEW_LEAK",
-        "FIX:ADDED_INTERNAL_LINKS"
-      ]
-    },
-    {
-      "title": "호텔 늦은 체크인, 노쇼 처리 전에 숙소에 보낼 세 가지",
-      "url": "https://genesislkh21.blogspot.com/2026/10/blog-post_28.html",
-      "score": 65,
-      "chars": 1801,
-      "imgs": 1,
-      "int_links": 0,
-      "ext_links": 2,
-      "defects": [
-        "NO_INTERNAL_LINK",
-        "REVIEW_AFFILIATE_LEAK"
-      ],
-      "actions": [
-        "FIX:SANITIZE_REVIEW_LEAK",
-        "FIX:ADDED_INTERNAL_LINKS"
-      ]
+      "actions": []
     },
     {
       "title": "비 오는 날 여행 동선, 실내 대안보다 이동 거리부터 줄이세요",
@@ -211,7 +136,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "국내선 액체류 기내반입, 100mL 소분 전에 노선부터 확인하세요",
@@ -225,7 +153,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "에어부산 유모차 무료 위탁, 기내에 가져가도 된다는 뜻일까요?",
@@ -239,7 +170,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "호텔 트윈룸이면 아이 둘까지 잘 수 있을까? 침대 수보다 객실 정원부터 봐요",
@@ -254,7 +188,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "여권 유효기간 6개월, 오늘 날짜보다 출국일과 경유국부터 확인하세요",
@@ -268,7 +205,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "국립중앙박물관 어린이박물관 예약, 비 오는 주말에 가기 전 확인할 것",
@@ -283,7 +223,10 @@
         "REVIEW_AFFILIATE_LEAK",
         "OFF_TOPIC_CANDIDATE"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "아이와 캠핑장 자리 고르기, 화장실 가까운 곳이면 다 좋을까요?",
@@ -298,7 +241,10 @@
         "REVIEW_AFFILIATE_LEAK",
         "OFF_TOPIC_CANDIDATE"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "가을 캠핑 텐트 안이 젖었을 때｜결로와 누수부터 구분하는 순서",
@@ -313,7 +259,10 @@
         "NO_EXTERNAL_SOURCE",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "캠핑장 데크 크기, 텐트 바닥만 재면 부족합니다｜예약 전 치수 확인법",
@@ -329,7 +278,10 @@
         "REVIEW_AFFILIATE_LEAK",
         "OFF_TOPIC_CANDIDATE"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "아이와 당일치기 여행｜유모차 동선부터 정하면 덜 지칩니다",
@@ -344,7 +296,10 @@
         "REVIEW_AFFILIATE_LEAK",
         "OFF_TOPIC_CANDIDATE"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "2026 보조배터리 기내반입｜2개 제한·Wh 계산·포장 체크리스트",
@@ -358,7 +313,10 @@
         "NO_INTERNAL_LINK",
         "REVIEW_AFFILIATE_LEAK"
       ],
-      "actions": []
+      "actions": [
+        "FIX:SANITIZE_REVIEW_LEAK",
+        "FIX:ADDED_INTERNAL_LINKS"
+      ]
     },
     {
       "title": "일본 지하철 쉽게 보는 법",
@@ -385,7 +343,9 @@
         "NO_EXTERNAL_SOURCE",
         "TITLE_EMOJI_OR_EXPIRED_MONTH"
       ],
-      "actions": []
+      "actions": [
+        "FIX:CLEANED_TITLE->오키나와 필수 방문 명소 BEST 4"
+      ]
     }
   ]
 }
