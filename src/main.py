@@ -73,6 +73,25 @@ TOPICS = [
     ("동남아 그랩(Grab) 카드 등록 오류 해결법과 현지 현금 결제 수수료 차이", "동남아 그랩 카드 등록", "해외여행", "southeast asia street"),
     ("해외여행 면세품 택스리펀(Tax Refund) 공항 환급 절차와 카드 환급 누락 대응", "해외 택스리펀 환급", "해외여행", "airport tax refund"),
     ("겨울 해외여행 항공편 기상 결항 시 여행자보험 항공기 지연 특약 청구 기준", "항공기 지연 보험 청구", "여행준비", "winter airport runway"),
+    # === [37~54순위: 2027년 1월 신규 확장 — 비과밀 클러스터(교통패스·입국·결제·세관·통신·운전)] ===
+    ("일본 교통카드 스이카·파스모·이코카 애플페이 충전 오류 해결법과 잔액 환불 수수료 비교", "일본 교통카드 충전 환불", "해외여행", "tokyo train station"),
+    ("도쿄 나리타공항에서 신주쿠·도쿄역 이동: 나리타 익스프레스·스카이라이너·저가버스 요금 비교", "나리타공항 시내 이동", "공항규정", "japan express train"),
+    ("오사카 간사이공항에서 난바·우메다 이동: 라피트·하루카·리무진버스 요금과 소요 시간 비교", "간사이공항 시내 이동", "공항규정", "osaka train platform"),
+    ("일본 신칸센 특대수하물 사전 좌석 예약 기준(160~250cm)과 미예약 시 1,000엔 현장 수수료", "신칸센 특대수하물 예약", "해외여행", "shinkansen bullet train"),
+    ("방콕 수완나품 공항에서 시내 이동: 공항철도·그랩·공식 택시 심야 요금과 바가지 방지 기준", "방콕 공항 시내 이동", "해외여행", "bangkok city night"),
+    ("베트남 다낭·나트랑 공항 패스트트랙 이용 조건과 입국 심사 대기 시간 단축 체크리스트", "베트남 공항 패스트트랙", "공항규정", "vietnam airport terminal"),
+    ("유럽 쉥겐 지역 90일 무비자 체류일 계산법과 180일 롤링 기준 초과 시 입국 불이익", "쉥겐 90일 체류 계산", "해외여행", "european city street"),
+    ("미국 ESTA 전자여행허가 공식 사이트 구별법과 대행 수수료 사기·거절 시 재신청 주의사항", "미국 ESTA 공식 신청", "여행준비", "usa airport arrival"),
+    ("호주 ETA 전자비자 모바일 앱 신청 오류 해결법과 승인 소요 시간 확인 순서", "호주 ETA 비자 신청", "여행준비", "sydney harbor travel"),
+    ("해외 카드 이중결제·가승인 취소 기간과 미환급 시 카드사 이의제기(차지백) 신청 절차", "해외 카드 이중결제 환불", "해외여행", "credit card terminal"),
+    ("해외 현지 식당·택시 팁(Tip) 문화 국가별 적정 비율과 영수증 서비스 차지 중복 확인법", "해외 팁 문화 서비스차지", "해외여행", "restaurant bill table"),
+    ("해외여행 비상 상비약 반입 금지 성분(일본·미국·호주)과 영문 처방전·진단서 준비 기준", "해외 상비약 반입 금지", "여행준비", "travel medicine pouch"),
+    ("국제운전면허증 발급 준비물·유효기간 1년 기준과 제네바 협약 사용 가능 국가 확인법", "국제운전면허증 발급 기준", "여행준비", "highway road trip"),
+    ("인천공항 셀프 백드랍(자동 위탁) 이용 가능 항공사와 마감 시간·대기 줄 단축 체크인 순서", "인천공항 셀프 백드랍", "공항규정", "airport checkin kiosk"),
+    ("대만 타오위안 공항에서 타이베이 시내 이동: 공항철도·버스 요금과 이지카드 환불 기준", "타오위안공항 시내 이동", "해외여행", "taipei city street"),
+    ("싱가포르 SG 입국카드(SG Arrival Card) 무료 공식 작성 시점과 창이공항 자동입국 조건", "싱가포르 입국카드 작성", "해외여행", "singapore airport interior"),
+    ("해외 명품·쇼핑 부가세 환급(글로벌블루·플래닛) 현금 수령 vs 카드 환급 실수령액 비교", "글로벌블루 부가세 환급", "해외여행", "luxury shopping street"),
+    ("해외여행 현지 데이터 먹통 시 APN·데이터 로밍·네트워크 수동 선택 4단계 복구 순서", "해외 데이터 먹통 복구", "여행준비", "smartphone map travel"),
 ]
 
 # 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 08:10, 2편째 18:00, 3편째 12:00, 4편째 15:00, 5편째 20:00)
@@ -363,7 +382,7 @@ def get_existing_blogger_state(service, blog_id: str):
             ).execute()
             for item in res.get("items", []):
                 raw_title = (item.get("title") or "").strip()
-                if raw_title:
+                if status in ("LIVE", "SCHEDULED") and raw_title:
                     raw_existing_titles.append(raw_title)
                 titles.add(normalize_title(raw_title))
                 stamp = item.get("published") or (item.get("updated") if status == "DRAFT" else None)
@@ -377,10 +396,9 @@ def get_existing_blogger_state(service, blog_id: str):
                         "url": item["url"],
                         "published": local.date().isoformat(),
                     })
-                if local.date() == today:
+                if status in ("LIVE", "SCHEDULED") and local.date() == today:
                     today_ids.add(item["id"])
-                    if status != "DRAFT":
-                        occupied_hours.add(local.hour)
+                    occupied_hours.add(local.hour)
                 if status in ("LIVE", "SCHEDULED") and local.date() >= week_start:
                     week_ids.add(item["id"])
             token = res.get("nextPageToken")
