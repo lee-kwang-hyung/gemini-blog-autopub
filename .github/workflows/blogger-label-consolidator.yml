@@ -1,0 +1,40 @@
+name: Blogger Label Consolidator (34 -> 3)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "미리보기 모드 (true면 실제 수정 없이 변경 예정 라벨만 출력)"
+        required: true
+        default: "false"
+        type: boolean
+      include_drafts:
+        description: "초안(Draft) 글도 함께 라벨 통합할지 여부"
+        required: true
+        default: "false"
+        type: boolean
+
+env:
+  BLOGGER_CREDENTIALS_JSON: ${{ secrets.BLOGGER_CREDENTIALS_JSON }}
+  DRY_RUN: ${{ github.event.inputs.dry_run }}
+  INCLUDE_DRAFTS: ${{ github.event.inputs.include_drafts }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  consolidate-labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install google-api-python-client google-auth
+
+      - name: Consolidate labels to 3 fixed categories
+        run: python -u src/blogger_label_consolidator.py
