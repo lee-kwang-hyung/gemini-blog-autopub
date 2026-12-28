@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import html as html_lib
 import json
 import os
@@ -94,9 +95,69 @@ TOPICS = [
     ("해외여행 현지 데이터 먹통 시 APN·데이터 로밍·네트워크 수동 선택 4단계 복구 순서", "해외 데이터 먹통 복구", "여행준비", "smartphone map travel"),
 ]
 
-# 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (KST 기준: 1편째 08:10, 2편째 18:00, 3편째 12:00, 4편째 15:00, 5편째 20:00)
+# 일일 다중 발행 시 Blogger 예약 게시 시각 슬롯 (1편째는 날짜 시드 기반 07:48~09:23 KST 랜덤화)
 PUBLISH_TIME_SLOTS_KST = [(8, 10), (18, 0), (12, 0), (15, 0), (20, 0)]
 PUBLISH_HOUR_SLOTS_KST = [hour for hour, _ in PUBLISH_TIME_SLOTS_KST]
+FIXED_3_LABELS = ["해외여행", "공항·항공", "여행준비"]
+TITLE_BANNED_CLICHES = ("완벽 대처 가이드", "완벽 가이드", "완벽 정리", "총정리", "폭탄", "꿀팁")
+BODY_BANNED_CLICHES = ("에 대해 알아보겠습니다", "알아보겠습니다", "살펴보겠습니다", "살펴보았습니다", "결론적으로", "요약하자면")
+
+
+def get_daily_slot_kst(slot_index: int, now_kst: datetime.datetime | None = None) -> tuple[int, int]:
+    """날짜 시드 기반 결정적 랜덤 시각 반환. 1편째(slot 0)는 07:48~09:23 KST 사이 자연 분산."""
+    now_kst = now_kst or datetime.datetime.now(KST)
+    idx = slot_index % len(PUBLISH_TIME_SLOTS_KST)
+    if idx == 0:
+        seed = hashlib.sha256(f"{now_kst.strftime('%Y-%m-%d')}:slot0".encode("utf-8")).hexdigest()
+        offset_min = int(seed[:8], 16) % 96  # 0..95 -> 07:48 ~ 09:23 KST
+        total_min = 7 * 60 + 48 + offset_min
+        return total_min // 60, total_min % 60
+    base_h, base_m = PUBLISH_TIME_SLOTS_KST[idx]
+    seed = hashlib.sha256(f"{now_kst.strftime('%Y-%m-%d')}:slot{idx}".encode("utf-8")).hexdigest()
+    jitter = (int(seed[:8], 16) % 35) + 3
+    total_min = base_h * 60 + base_m + jitter
+    return (total_min // 60) % 24, total_min % 60
+
+
+def normalize_fixed_labels(title: str, raw_labels: list[str] | None = None, allowed: list[str] | None = None) -> list[str]:
+    """라벨을 3개 고정 풀(해외여행, 공항·항공, 여행준비) 중 1~2개로 일관 매핑."""
+    pool = allowed if allowed else FIXED_3_LABELS
+    joined = f"{title} {' '.join(raw_labels or [])}".lower()
+    air_kw = ("공항", "항공", "인천공항", "수하물", "기내", "위탁", "터미널", "보안검색", "스마트패스", "체크인", "환승", "결항", "지연", "노쇼", "lcc", "유모차", "라운지", "주차장")
+    prep_kw = ("여권", "비자", "입국", "신고서", "비짓재팬", "esim", "로밍", "환전", "트래블", "atm", "dcc", "카드", "결제", "보조배터리", "처방약", "의약품", "번역", "보험", "렌터카", "면세", "관세", "유레일", "준비")
+    picked = []
+    if any(k in joined for k in air_kw) and "공항·항공" in pool:
+        picked.append("공항·항공")
+    if any(k in joined for k in prep_kw) and "여행준비" in pool:
+        picked.append("여행준비")
+    if "해외여행" in pool and (not picked or len(picked) < 2):
+        picked.insert(0, "해외여행")
+    return list(dict.fromkeys(picked))[:2] or [pool[0]]
+
+
+def enforce_article_guardrails(article: dict) -> dict:
+    """제목 금지 상투어·이모지, 본문 AI 상투어, 1차 공식 출처 링크(2개 이상) 하드 검증."""
+    title_clean = re.sub(r"[\U00010000-\U0010ffff]", "", article["title"]).strip()
+    body_clean = article["content_markdown"].strip()
+
+    hit_title = [w for w in TITLE_BANNED_CLICHES if w in title_clean]
+    if hit_title:
+        raise ValueError(f"Banned title cliché detected: {hit_title}")
+
+    hit_body = [w for w in BODY_BANNED_CLICHES if w in body_clean]
+    if hit_body:
+        raise ValueError(f"Banned AI cliché detected in body: {hit_body}")
+
+    ext_links = [
+        u for u in re.findall(r"\]\((https?://[^)\s]+)\)", body_clean)
+        if not re.search(r"blogspot\.com|trip\.com|coupang\.com|klook\.com|agoda\.com", u, re.I)
+    ]
+    if len(set(ext_links)) < 2:
+        raise ValueError(f"Official 1st-party external links < 2 (found {len(set(ext_links))})")
+
+    article["title"] = title_clean
+    article["content_markdown"] = body_clean
+    return article
 
 MODEL_CANDIDATES = [
     os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
@@ -118,9 +179,9 @@ def normalize_title(text: str) -> str:
 
 
 def compute_scheduled_iso_kst(slot_index: int) -> str:
-    """오늘 KST 기준 지정 시각(예: 08:10, 18:00)이 미래라면 예약 게시 ISO 문자열 반환, 이미 지났으면 ''."""
+    """오늘 KST 기준 랜덤 분산 예약 시각(1편째 07:48~09:23)이 미래라면 ISO 문자열 반환, 이미 지났으면 ''."""
     now_kst = datetime.datetime.now(KST)
-    hour, minute = PUBLISH_TIME_SLOTS_KST[slot_index % len(PUBLISH_TIME_SLOTS_KST)]
+    hour, minute = get_daily_slot_kst(slot_index, now_kst)
     target = now_kst.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if target > now_kst + datetime.timedelta(minutes=2):
         return target.isoformat()
@@ -336,7 +397,7 @@ def generate_article_json(topic: str, keyword: str, mode: str, trip_id: str) -> 
                         response_mime_type="application/json",
                     ),
                 )
-                parsed = parse_article_json(response.text or "")
+                parsed = enforce_article_guardrails(parse_article_json(response.text or ""))
                 log(
                     f"[Gemini] JSON 파싱 완료: {model_name} | "
                     f"title={parsed['title']} | md_len={len(parsed['content_markdown'])}"
@@ -481,7 +542,7 @@ def reservation_time_matches(response_time: str, requested_time: str) -> bool:
 
 
 def manual_morning_live(slot_index, now_kst, occupied_hours, qa_ok, event_name):
-    slot_hour, slot_minute = PUBLISH_TIME_SLOTS_KST[0]
+    slot_hour, slot_minute = get_daily_slot_kst(0, now_kst)
     return (
         event_name == "workflow_dispatch"
         and slot_index == 0
@@ -501,18 +562,16 @@ def publish_blogger(
     scheduled_iso: str = "",
     immediate_live: bool = False,
 ):
-    allowed = blog.get("allowed_labels", [])
-    labels = [default_label] if default_label in allowed else ["해외여행"]
-    for tag in article.get("tags", []):
-        if tag in allowed and tag not in labels:
-            labels.append(tag)
+    allowed = blog.get("allowed_labels", FIXED_3_LABELS)
+    raw_candidates = [default_label] + list(article.get("tags", []))
+    labels = normalize_fixed_labels(article["title"], raw_candidates, allowed=allowed)
 
     body = {
         "kind": "blogger#post",
         "blog": {"id": blog["blog_id"]},
         "title": article["title"],
         "content": html,
-        "labels": labels[:4],
+        "labels": labels[:2],
     }
     if immediate_live:
         if is_draft or scheduled_iso:
@@ -707,7 +766,7 @@ def run():
                 slot_index = today_count + idx
                 scheduled_iso = (
                     compute_scheduled_iso_kst(slot_index)
-                    if qa["ok"] and PUBLISH_HOUR_SLOTS_KST[slot_index % len(PUBLISH_HOUR_SLOTS_KST)] not in occupied_hours
+                    if qa["ok"] and get_daily_slot_kst(slot_index)[0] not in occupied_hours
                     else ""
                 )
                 json_ld_html = build_json_ld_script(

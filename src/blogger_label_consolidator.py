@@ -1,0 +1,122 @@
+"""Blogger '떠나볼 가이드' 기존 글 라벨 34개 -> 3개 고정 일괄 통합 스크립트.
+
+고정 라벨 3개:
+- 해외여행 (대표 축)
+- 공항·항공 (공항·인천공항·항공권·수하물·기내반입·체크인·환승·결항 등)
+- 여행준비 (여권·비자·입국신고서·eSIM·환전·트래블카드·보험·렌터카·면세점 등)
+"""
+
+import json
+import os
+import time
+from collections import Counter
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+
+FIXED_3_LABELS = ["해외여행", "공항·항공", "여행준비"]
+
+AIR_KEYWORDS = (
+    "공항", "항공", "인천공항", "수하물", "기내", "위탁", "터미널",
+    "보안검색", "스마트패스", "체크인", "환승", "결항", "지연", "노쇼",
+    "lcc", "유모차", "라운지", "주차장", "에어부산",
+)
+PREP_KEYWORDS = (
+    "여권", "비자", "입국", "신고서", "비짓재팬", "esim", "로밍",
+    "환전", "트래블", "atm", "dcc", "카드", "결제", "보조배터리",
+    "처방약", "의약품", "번역", "보험", "렌터카", "면세", "관세",
+    "유레일", "준비", "유효기간",
+)
+
+
+def map_to_3_labels(title: str, old_labels: list[str] | None = None) -> list[str]:
+    joined = f"{title} {' '.join(old_labels or [])}".lower()
+    picked = []
+    if any(k in joined for k in AIR_KEYWORDS):
+        picked.append("공항·항공")
+    if any(k in joined for k in PREP_KEYWORDS):
+        picked.append("여행준비")
+    if not picked or len(picked) < 2:
+        picked.insert(0, "해외여행")
+    return list(dict.fromkeys(picked))[:2]
+
+
+def get_blogger_service():
+    raw = os.environ["BLOGGER_CREDENTIALS_JSON"]
+    creds = Credentials.from_authorized_user_info(json.loads(raw))
+    return build("blogger", "v3", credentials=creds, cache_discovery=False)
+
+
+def load_blog_id() -> str:
+    with open("config/blogs.json", encoding="utf-8") as f:
+        cfg = json.load(f)
+    for b in cfg.get("blogs", []):
+        if b.get("id") == "travel_guide":
+            return b["blog_id"]
+    raise RuntimeError("travel_guide blog_id not found in config/blogs.json")
+
+
+def list_posts(service, blog_id: str, include_drafts: bool) -> list[dict]:
+    statuses = ["live", "scheduled"] + (["draft"] if include_drafts else [])
+    results = []
+    page_token = None
+    while True:
+        resp = service.posts().list(
+            blogId=blog_id,
+            status=statuses,
+            fetchBodies=False,
+            maxResults=100,
+            pageToken=page_token,
+        ).execute()
+        results.extend(resp.get("items", []))
+        page_token = resp.get("nextPageToken")
+        if not page_token:
+            break
+    return results
+
+
+def main():
+    dry_run = os.getenv("DRY_RUN", "false").lower() == "true"
+    include_drafts = os.getenv("INCLUDE_DRAFTS", "false").lower() == "true"
+
+    blog_id = load_blog_id()
+    service = get_blogger_service()
+    posts = list_posts(service, blog_id, include_drafts=include_drafts)
+    print(f"Loaded {len(posts)} posts (dry_run={dry_run}, include_drafts={include_drafts})")
+
+    before_counter = Counter()
+    after_counter = Counter()
+    updated = 0
+    skipped = 0
+
+    for p in posts:
+        pid = p["id"]
+        title = p.get("title", "").strip()
+        old_labels = sorted(p.get("labels", []) or [])
+        for lb in old_labels:
+            before_counter[lb] += 1
+
+        new_labels = map_to_3_labels(title, old_labels)
+        for lb in new_labels:
+            after_counter[lb] += 1
+
+        if sorted(new_labels) == old_labels:
+            skipped += 1
+            continue
+
+        print(f"  [UPDATE] {title[:42]} | {old_labels} -> {new_labels}")
+        if not dry_run:
+            service.posts().patch(
+                blogId=blog_id,
+                postId=pid,
+                body={"labels": new_labels},
+            ).execute()
+            time.sleep(0.4)
+        updated += 1
+
+    print(f"\nSummary: updated={updated}, unchanged={skipped}")
+    print(f"Unique labels before: {len(before_counter)} -> after: {len(after_counter)}")
+    print("After distribution:", dict(after_counter))
+
+
+if __name__ == "__main__":
+    main()
